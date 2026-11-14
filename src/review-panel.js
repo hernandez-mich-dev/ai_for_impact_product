@@ -29,6 +29,8 @@ export function buildReviewPanel(){
     <div class="tablewrap"><table><thead><tr><th>Check</th><th>Triggered when</th><th>Source</th></tr></thead><tbody>
     ${rules.map(r => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join("")}
     </tbody></table></div>
+    <h3>Accuracy on fictional test petitions</h3>
+    <div id="evalOut" aria-live="polite"><p>Runs when this panel opens.</p></div>
     <h3>What this prototype does differently from the proposal</h3>
     <ul>
       <li>Incident extraction is pattern matching in the browser, not a language model. It can be swapped for model extraction later without changing the rules, because both return the same incident shape.</li>
@@ -43,4 +45,36 @@ export function buildReviewPanel(){
     </ul>
     <h3>Sources</h3>
     <ul>${Object.entries(SOURCES).map(([k, s]) => `<li>${k}. ${s.url ? `<a href="${s.url}" target="_blank" rel="noopener">${esc(s.title)}</a>` : esc(s.title)}</li>`).join("")}</ul>`;
+
+  // The test set is only loaded when a reviewer opens the panel.
+  const panel = document.getElementById("reviewPanel");
+  panel.addEventListener("toggle", () => { if (panel.open && !runEval.done) runEval(); });
+}
+
+async function runEval(){
+  runEval.done = true;
+  const out = document.getElementById("evalOut");
+  out.innerHTML = `<p>Running the test petitions…</p>`;
+  try {
+    const { scoreTestSet } = await import("./testset/score.js");
+    const s = scoreTestSet();
+    const pct = (a, b) => `${Math.round((a / b) * 100)}%`;
+    const list = v => v.length ? esc(v.join(", ")) : "none";
+    out.innerHTML = `
+      <p>${s.seeded} fictional petitions with ${s.planted} planted problems from the court’s denial reasons, plus ${s.controls} complete petitions as controls. Computed live from <code>src/testset/</code>.</p>
+      <ul>
+        <li>Caught ${s.caught} of ${s.planted} planted problems (${pct(s.caught, s.planted)}). The proposal’s target is 90%.</li>
+        <li>${s.extra} of ${s.raised} flags were not planted problems (${pct(s.extra, s.raised)}).</li>
+        <li>${s.cleanControls} of ${s.controls} complete petitions came back with no flags.</li>
+      </ul>
+      <p>The same set was used to fix two pattern gaps, so these numbers are optimistic. A fresh set written by someone else gives a fairer score.</p>
+      <details><summary>Every test petition</summary>
+        <div class="tablewrap"><table><thead><tr><th>Case</th><th>What it tests</th><th>Missed</th><th>Not planted</th></tr></thead><tbody>
+        ${s.rows.map(r => `<tr><td>${r.id}</td><td>${esc(r.note)}</td><td>${list(r.missed)}</td><td>${list(r.extra)}</td></tr>`).join("")}
+        </tbody></table></div>
+      </details>`;
+  } catch (e) {
+    runEval.done = false;
+    out.innerHTML = `<p>The test set couldn’t run (${esc(e.message)}). Close and reopen this panel to try again.</p>`;
+  }
 }

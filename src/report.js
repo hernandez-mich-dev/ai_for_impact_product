@@ -2,7 +2,11 @@
    Rendering the report
    ================================================================ */
 import { SOURCES, KIND_LABEL } from "./content.js";
+import { issues } from "./rules.js";
 import { esc, toast } from "./util.js";
+
+const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+let newKeys = new Set(); // flags that were not there at the previous check
 
 export function highlight(text, phrases){
   let out = esc(text);
@@ -22,7 +26,54 @@ function srcHtml(codes){
   }).join(", ");
 }
 function flagHtml(m){
-  return `<li class="flag ${m.kind}"><span class="kind">${KIND_LABEL[m.kind]}</span><p>${esc(m.text)}</p><div class="src">Source: ${srcHtml(m.src)}</div></li>`;
+  const tag = newKeys.has(m.key) ? `<span class="new-tag">New since last check</span>` : "";
+  return `<li class="flag ${m.kind}"><span class="kind">${KIND_LABEL[m.kind]}</span>${tag}<p>${esc(m.text)}</p><div class="src">Source: ${srcHtml(m.src)}</div></li>`;
+}
+
+/* Compare this check with the previous one. Editing can merge or split
+   incidents and renumber them, so flags are matched by type and count:
+   if "secondhand" moved from incident 2 to incident 1, it is still open,
+   not one fixed and one new. Exact keys pick which ones to list. */
+function changesHtml(prev, now){
+  const type = m => m.key.split(":")[0];
+  const group = list => list.reduce((g, m) => g.set(type(m), [...(g.get(type(m)) || []), m]), new Map());
+  const before = group([...prev.values()]), after = group(now);
+  const nowKeys = new Set(now.map(m => m.key));
+  const gone = [], added = [];
+  for (const t of new Set([...before.keys(), ...after.keys()])){
+    const b = before.get(t) || [], a = after.get(t) || [];
+    const byKey = (list, other) => [...list].sort((x, y) => other.has(x.key) - other.has(y.key));
+    if (b.length > a.length) gone.push(...byKey(b, nowKeys).slice(0, b.length - a.length));
+    if (a.length > b.length) added.push(...byKey(a, prev).slice(0, a.length - b.length));
+  }
+  const still = now.length - added.length;
+  newKeys = new Set(added.map(m => m.key));
+  if (!gone.length && !added.length) return `<div class="changes"><p><strong>Since your last check:</strong> the same possible gaps and questions as before.</p></div>`;
+  const parts = [`${gone.length} no longer flagged`, `${still} still open`, `${added.length} new`];
+  return `<div class="changes"><p><strong>Since your last check:</strong> ${parts.join(", ")}.</p>
+    ${gone.length ? `<ul class="flags">${gone.map(m => `<li class="flag ok"><span class="kind">No longer flagged</span><p>${esc(m.text)}</p></li>`).join("")}</ul>` : ""}</div>`;
+}
+
+/* Find a sentence from the extractor in the draft. Extraction collapses line
+   breaks, so any run of whitespace in the draft matches a space. */
+function findSentence(draft, sentence, from){
+  const words = sentence.trim().split(/\s+/).map(w => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  const re = new RegExp(words.join("\\s+"), "g");
+  re.lastIndex = from;
+  const m = re.exec(draft);
+  return m ? { start: m.index, end: m.index + m[0].length } : null;
+}
+function showInDraft(n){
+  const inc = lastResult && lastResult.r.incidents[n - 1];
+  const el = document.getElementById("draft");
+  const first = inc && findSentence(el.value, inc.sentences[0], 0);
+  const last = first && findSentence(el.value, inc.sentences[inc.sentences.length - 1], first.start);
+  if (!first || !last){ toast("That part of the draft has changed. Check the draft again to update the report."); return; }
+  el.scrollIntoView({ block: "center", behavior: reducedMotion() ? "auto" : "smooth" });
+  el.focus({ preventScroll: true });
+  el.setSelectionRange(first.start, last.end);
+  // Re-focusing makes the browser scroll the text box to the selection.
+  el.blur(); el.focus({ preventScroll: true });
 }
 
 function factCell(label, state, value){
@@ -38,7 +89,7 @@ function incidentHtml(inc, flags, n){
     ? factCell("What was done", inc.vagueWords.length ? "partial" : "ok", inc.vagueWords.length ? "Partly described" : "Described")
     : factCell("What was done", "missing", inc.vagueWords.length ? "General words only" : "Not found");
   const whose = inc.secondhand ? factCell("Whose account", "missing", "Someone else’s") : factCell("Whose account", "ok", "Yours");
-  return `<article class="inc"><h3>Incident ${n}</h3>
+  return `<article class="inc"><div class="inc-h"><h3>Incident ${n}</h3><button class="small-btn" type="button" data-show="${n}" aria-label="Show incident ${n} in my draft">Show in my draft</button></div>
     <blockquote>${highlight(inc.text, inc.highlights)}</blockquote>
     <div class="facts">${when}${where}${what}${whose}</div>
     <ul class="flags">${flags.map(flagHtml).join("")}</ul></article>`;
@@ -54,7 +105,11 @@ export function renderReport(form, r){
   if (!gaps && !qs) summary += "Nothing from the court’s published denial reasons stood out.";
   else summary += [gaps ? `${gaps} possible gap${gaps === 1 ? "" : "s"}` : "", qs ? `${qs} question${qs === 1 ? "" : "s"}` : ""].filter(Boolean).join(" and ") + " to look at.";
 
-  let html = `<section class="report" tabindex="-1" id="reportCard"><h2>What the checker found</h2><p class="summary">${esc(summary)}</p>`;
+  const now = issues(r);
+  newKeys = new Set();
+  const changes = lastResult ? changesHtml(lastResult.issueMap, now) : "";
+
+  let html = `<section class="report" tabindex="-1" id="reportCard"><h2>What the checker found</h2><p class="summary">${esc(summary)}</p>${changes}`;
   if (r.petition.length) html += `<h3 class="group-h">About the petition</h3><ul class="flags">${r.petition.map(flagHtml).join("")}</ul>`;
   if (r.respondent.length) html += `<h3 class="group-h">About the respondent</h3><ul class="flags">${r.respondent.map(flagHtml).join("")}</ul>`;
   if (r.perIncident.length){
@@ -69,14 +124,19 @@ export function renderReport(form, r){
   }
   html += `<div class="report-foot">Edit your draft above and check again as often as you like.
     The checker reads dates and places by pattern, so it can miss things that are there or react to things that aren’t. It doesn’t judge whether a petition will be granted.
-    <div class="row"><button class="btn ghost" type="button" id="copyBtn">Copy this report</button><button class="btn ghost" type="button" id="rerunBtn">Check again</button></div></div></section>`;
+    <div class="row"><button class="btn ghost" type="button" id="copyBtn">Copy this report</button><button class="btn ghost" type="button" id="rerunBtn">Back to my draft</button></div></div></section>`;
   const host = document.getElementById("report");
   host.innerHTML = html;
-  lastResult = { form, r, summary };
+  lastResult = { form, r, summary, issueMap: new Map(now.map(m => [m.key, m])) };
   document.getElementById("copyBtn").addEventListener("click", copyReport);
-  document.getElementById("rerunBtn").addEventListener("click", () => { document.getElementById("draft").focus(); });
+  document.getElementById("rerunBtn").addEventListener("click", () => {
+    const el = document.getElementById("draft");
+    el.scrollIntoView({ block: "center", behavior: reducedMotion() ? "auto" : "smooth" });
+    el.focus({ preventScroll: true });
+  });
+  host.querySelectorAll("[data-show]").forEach(b => b.addEventListener("click", () => showInDraft(+b.dataset.show)));
   const card = document.getElementById("reportCard");
-  card.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+  card.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "start" });
   card.focus({ preventScroll: true });
 }
 

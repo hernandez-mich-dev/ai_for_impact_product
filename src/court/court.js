@@ -68,7 +68,7 @@ function cardHtml({ p, t }, rank, isDone){
   return `<li class="card p${t.priority}" id="card-${p.id}">
     <div class="card-top">
       ${isDone ? "" : `<span class="rank" aria-label="Position ${rank}">${rank}</span>`}
-      <div class="ident"><b>${esc(p.id)}</b><span>Filed ${fmtFiled(t.filedAt)} · waiting <span class="wait" data-t="${t.filedAt.getTime()}">${fmtWait(t.filedAt)}</span></span></div>
+      <div class="ident"><h3>${esc(p.id)}</h3><span>Filed ${fmtFiled(t.filedAt)} · waiting <span class="wait" data-t="${t.filedAt.getTime()}">${fmtWait(t.filedAt)}</span></span></div>
       <div class="badges"><span class="badge pr${t.priority}">${PRIORITY[t.priority]}</span><span class="badge cx">${COMPLEXITY[t.complexity]} complexity</span><span class="badge cx">About ${t.readMin} min read</span></div>
     </div>
     <p class="headline">${esc(bases)} · ${esc(t.headline)}</p>

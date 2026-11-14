@@ -30,13 +30,14 @@ npm run dev
 
 The app opens at http://localhost:5173. Edits to files in `src/` reload the page automatically.
 
-To try it quickly, use the **Vague draft** and **Detailed draft** buttons near the top of the page. They load the fictional persona petitions from the journey map.
+To try it quickly, use the **Vague draft** and **Detailed draft** buttons near the top of the page. They put the fictional persona petitions from the journey map into step 3; steps 1 and 2 and "Check my draft" are still up to you.
 
 | Command           | What it does                                       |
 | ----------------- | -------------------------------------------------- |
 | `npm run dev`     | Start the local dev server with live reload        |
 | `npm run build`   | Build a static site into `dist/`                   |
 | `npm run preview` | Serve the built `dist/` folder to check the build  |
+| `npm run eval`    | Score the checker on the fictional test petitions  |
 | `npm run deploy`  | Deploy to production on Vercel                     |
 
 ## Deploying
@@ -69,7 +70,8 @@ Rules decide; nothing generates the text the user sees.
 3. **Extract incidents.** The pasted narrative is split into incidents, and each one is read for when, where or how, what was done, and whose account it is.
 4. **Rule checks.** Deterministic checks built from the court's published denial reasons run against the incidents.
 5. **Ask, don't tell.** Each result is a fixed, pre-reviewed message or question, with a link to its source. Highlighted words show what the checker reacted to.
-6. **Photos (optional).** Each photo is redrawn on a canvas and saved as a new JPEG, which drops all metadata including GPS, and is shrunk to fit a chosen size limit while keeping text readable.
+6. **Fix and check again.** "Show in my draft" on each incident selects that incident's text in the draft box. After each re-check, "Since your last check" says how many flags are no longer flagged, still open and new, and lists the ones that went away. Flags are matched by type and count, so an edit that merges or renumbers incidents doesn't show up as a change.
+7. **Photos (optional).** Each photo is redrawn on a canvas and saved as a new JPEG, which drops all metadata including GPS, and is shrunk to fit a chosen size limit while keeping text readable.
 
 ### Checks
 
@@ -88,6 +90,20 @@ Rules decide; nothing generates the text the user sees.
 | Evidence files      | Photo over the chosen size limit, or carrying GPS data                          | A, S5  |
 
 Sources: **S1** Indiana Instructions for Petition for Order of Protection (OJA-PO-0102), **S2** client session with Indiana OJA staff and Allen County magistrates (Oct 9, 2026), **S5** Indiana E-filing User Guide, **A** team assumption still to be tested. Full list in the PDF and in the app's "How this checker works" panel.
+
+The "Have these nearby" box above step 1 lists what the checker looks for (dates, places, acts, who saw it, the respondent's date of birth), so people can gather it before they start.
+
+### Accuracy
+
+`src/testset/cases.js` holds 30 fictional petitions with 38 planted problems taken from the court's denial reasons, plus 8 complete petitions as controls. Each label says what a careful reviewer would flag, not what the checker happens to catch. `npm run eval` prints every case; the reviewer panel in the app runs the same set live.
+
+| Measure | Result |
+| ------- | ------ |
+| Planted problems caught | 36 of 38 (95%). The proposal's target is 90% |
+| Flags that were not planted problems | 7 of 43 (16%) |
+| Complete petitions with no flags | 5 of 8 |
+
+These numbers are optimistic: the same set was used to fix two pattern gaps ("texting" and "calling" as mediums, and places after "on" or "of"). A fresh set written by someone who hasn't seen the rules will give a fairer score. Known misses: two events in one sentence, and "my phone" read as a medium instead of a place. Known false flags: "Christmas Eve" treated as an approximate date, "15 calls" in one night read as repeated events, and some places phrased without a preposition ("leave his apartment").
 
 ### Guardrails
 
@@ -132,11 +148,15 @@ src/
   report.js           Renders the report and "Copy this report"
   photos.js           Photo resize, metadata stripping, download and .zip
   safe-exit.js        Safe exit button and Esc-twice shortcut
-  review-panel.js     "How this checker works" panel and the advice test
+  review-panel.js     "How this checker works" panel, advice test, live accuracy
   examples.js         Fictional demo petitions
   util.js             HTML escaping and toast
   styles.css          All styles, light and dark theme
-docs/                 Journey map and service blueprint (PDF)
+  testset/
+    cases.js          Fictional test petitions with labeled problems
+    score.js          Scores the checker against them (no DOM)
+scripts/eval.mjs      `npm run eval`: prints the score case by case
+docs/                 Journey map PDF, testing plan, project context for agents
 ```
 
 ### Working on it
@@ -144,7 +164,8 @@ docs/                 Journey map and service blueprint (PDF)
 - **Changing what users read:** edit `src/content.js`. Keep messages as requirements or questions. Anything phrased like "you should" fails the advice test in the reviewer panel.
 - **Adding a check:** add a message in `content.js`, trigger it in `rules.js`, and list it in the `rules` table in `review-panel.js`.
 - **Changing triage rules:** danger indicators are the `INDICATORS` list in `src/court/triage.js`; priority, complexity and the suggested order are in `triage()` and `suggestedCompare()` in the same file.
-- **Improving extraction:** `extractIncidents()` in `src/extract.js` is the swap point. A language-model extractor can replace it later as long as it returns the same incident shape; the rules don't need to change.
+- **Improving extraction:** `extractIncidents()` in `src/extract.js` is the swap point. A language-model extractor can replace it later as long as it returns the same incident shape; the rules don't need to change. Run `npm run eval` before and after any change to see what it catches and what it gets wrong.
+- **Adding test petitions:** add cases to `src/testset/cases.js`. Label what a careful reviewer would flag, then run `npm run eval`.
 
 ## Prototype limitations
 

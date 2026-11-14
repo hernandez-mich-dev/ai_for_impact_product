@@ -5,6 +5,7 @@ import { EXAMPLES } from "./examples.js";
 import { initPhotos } from "./photos.js";
 import { initSafeExit } from "./safe-exit.js";
 import { buildReviewPanel } from "./review-panel.js";
+import { toast } from "./util.js";
 
 /* ================================================================
    Form wiring
@@ -33,17 +34,12 @@ document.getElementById("clearBtn").addEventListener("click", () => {
   draftEl.value = ""; updateCount(); clearReport(); draftEl.focus();
 });
 
-/* Fictional examples for prototype review */
+/* Fictional drafts. They fill in step 3 only, so steps 1 and 2 and the
+   check itself stay with the person, the same as with a real draft. */
 document.querySelectorAll("[data-example]").forEach(b => b.addEventListener("click", () => {
-  const ex = EXAMPLES[b.dataset.example];
-  document.querySelectorAll('input[name="basis"]').forEach(i => { i.checked = ex.bases.includes(i.value); });
-  syncRel();
-  document.getElementById("relationship").value = ex.relationship;
-  document.querySelectorAll('input[name="dob"]').forEach(i => { i.checked = i.value === ex.dob; });
-  document.querySelectorAll('input[name="ssn"]').forEach(i => { i.checked = i.value === ex.ssn; });
-  draftEl.value = ex.draft; updateCount();
-  const form = readForm();
-  renderReport(form, evaluate(form));
+  draftEl.value = EXAMPLES[b.dataset.example].draft; updateCount();
+  clearReport();
+  toast(`${b.textContent} added to step 3`);
 }));
 
 initPhotos();

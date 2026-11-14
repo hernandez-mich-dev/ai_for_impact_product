@@ -34,6 +34,7 @@ Context file for an assistant that answers questions about this project. It is b
 | Oct 30 | First working prototype of Petition check, built as a single HTML file |
 | Nov 3 | Prototype pushed to GitHub with the journey map PDF. Converted to a Vite project with a README (PR #1), deployed to Vercel |
 | Nov 6 | Prototype Review. In class, the team was asked to also think of a court-facing product; Petition triage was built as an MVP at `/court/` (PR #2) and deployed |
+| Nov 13 | Peer review: teams used each other's prototypes without instructions. Peers flagged the old Safe exit (no way back; already fixed in PR #3) and liked the green, amber and blue severity colors. The professor asked each team to pick one feature for a testing plan; Team 10 chose Check my draft, added "Since your last check", "Show in my draft", "Have these nearby", the accuracy test set, and a footer disclaimer, and revised the testing plan (`docs/testing-plan.md`) |
 
 ## The problem
 
@@ -106,8 +107,11 @@ Key facts from the blueprint:
 
 URL: `/` (https://petition-checker.vercel.app). A self-filer pastes the "what happened" part of their draft and gets a plain-language report of facts the court looks for that may be missing, based on the reasons the court publishes for denying emergency orders. It also prepares evidence photos for upload.
 
+**Focus (decided November 13, 2026):** the course asked each team to pick one feature and go deep, because the class will combine the best feature from each team for Indiana. Team 10's feature is **Check my draft**. Photo preparation and the court triage page stay in the app but are out of scope for user testing. See `docs/testing-plan.md`.
+
 ### User flow
 
+0. **Have these nearby:** a box above step 1 lists what the checker looks for: the date of each incident, where or how it happened, what the person said or did, who else saw or heard it, and the respondent's date of birth or Social Security number if known.
 1. **Filing basis:** choose domestic or family violence, stalking, harassment, and/or sex offense (multiple allowed). The tool never suggests one. Choosing domestic violence reveals a relationship question.
 2. **Relationship** (DV only): spouse, dating, sexual relationship, blood or adoption, marriage, legal guardian or custodian, child in common, or none of these.
 3. **Respondent details:** yes or no only. Does the user know the respondent's date of birth? Social Security number? The tool never asks for the details themselves.
@@ -125,7 +129,14 @@ Grouped into "About the petition," "About the respondent," and "Incident by inci
 | info | Good to know | Useful, not a denial reason |
 | ok | Looks complete | Requirement appears met |
 
-"Copy this report" copies a plain-text version.
+"Copy this report" copies a plain-text version. "Back to my draft" returns focus to the text box.
+
+**Fix and check again:**
+- Each incident has a **Show in my draft** button that selects that incident's text in the draft box. If the draft was edited after the check and the text can't be found, a message asks the user to check again.
+- From the second check on, a **Since your last check** line reports how many flags are no longer flagged, still open and new, lists the ones that went away (green, "No longer flagged"), and tags new flags "New since last check". If nothing changed it says "the same possible gaps and questions as before." Flags are matched by type and count, so an edit that merges, splits or renumbers incidents is not reported as a change.
+- Every flag carries a key (message name plus incident number, such as `noTime:2`), set in `src/rules.js`.
+
+**Example buttons:** "Vague draft" and "Detailed draft" put a fictional draft into step 3 only. They no longer fill in steps 1 and 2 or run the check, so testers do the real task.
 
 ### Checks and their exact messages
 
@@ -146,7 +157,18 @@ All messages are fixed and pre-reviewed (in `src/content.js`). Only incident num
 | Repeated events | One incident says "twice," "several times" and so on | Question: "Did each time happen on a different date?" | S1 |
 | Evidence files | Photo over the chosen size limit, or carrying GPS data | Resized and/or location data removed, or still over the limit | A, S5 |
 
-Expected demo results: "Vague draft" finds 2 incidents with 4 possible gaps and 2 questions. "Detailed draft" finds 4 incidents and "Nothing from the court's published denial reasons stood out."
+Expected demo results, with domestic violence and stalking chosen, relationship "dating" and No/No for date of birth and SSN: "Vague draft" finds 2 incidents with 4 possible gaps and 2 questions. "Detailed draft" finds 4 incidents and "Nothing from the court's published denial reasons stood out."
+
+### Accuracy (test set)
+
+`src/testset/cases.js` holds 30 fictional petitions with 38 planted problems (labeled by what a careful reviewer would flag under the court's denial reasons) plus 8 complete petitions as controls. `npm run eval` prints each case; the reviewer panel runs the same set live when opened.
+
+- Caught 36 of 38 planted problems (95%); the proposal's target is 90%.
+- 7 of 43 flags were not planted problems (16%).
+- 5 of 8 complete petitions came back with no flags.
+- A draft where no incident is found counts as a missing-acts flag, because the report tells the person the draft doesn't describe anything the respondent did.
+- These numbers are optimistic: the same set was used to fix two pattern gaps on November 13, 2026 ("texting"/"calling" as mediums, places after "on"/"of"). Before those fixes: 34 of 38 caught, 10 of 44 flags not planted. A fresh set written by someone who hasn't seen the rules gives a fairer score.
+- Known misses: two dated events in one sentence; "my phone" read as a medium so a missing place goes unflagged. Known false flags: "Christmas Eve" treated as approximate; "called me 15 times" in one night read as repeated events; a general word next to a described act ("harassing me and pushed me") still asks a question; places without a preposition ("leave his apartment"); "was outside her school" not recognized as an act.
 
 ### How incident extraction works
 
@@ -269,7 +291,7 @@ The page's outcome-language test checks every generated label for "grant," "deny
 ## Success measures and assumptions (from the proposal)
 
 **How the team will know it works:**
-- Detection: on a test set of at least 30 fictional petitions seeded with documented denial reasons, the checker flags at least 90% of the seeded problems.
+- Detection: on a test set of at least 30 fictional petitions seeded with documented denial reasons, the checker flags at least 90% of the seeded problems. Current result: 36 of 38 (95%) on the team's own set; see "Accuracy (test set)" above for caveats.
 - Precision: complete petitions produce few or no false flags; the false-flag rate is reported alongside detection.
 - Boundary: zero messages fail the "should" test in team and faculty review.
 - Usability: in think-aloud tests, testers can explain what each flag means and what fact is missing without help.
@@ -323,17 +345,22 @@ src/
   report.js             Renders the petitioner report; exports highlight()
   photos.js             Photo resize, metadata stripping, downloads and .zip
   safe-exit.js          Safe exit button and Esc-twice shortcut
-  review-panel.js       Petitioner reviewer panel and advice test
+  review-panel.js       Petitioner reviewer panel, advice test, live accuracy results
   examples.js           Fictional demo drafts
   util.js               HTML escaping and toast
   styles.css            Shared styles and light/dark theme tokens
+  testset/
+    cases.js            Fictional test petitions with labeled problems
+    score.js            Scores the checker against them (no DOM)
   court/
     court.js            Queue state, cards, sorting, reorder and reviewed actions, reviewer panel
     triage.js           Summary, priority and complexity rules, sources (no DOM)
     samples.js          Fictional filed petitions
     court.css           Court page styles
+scripts/eval.mjs        npm run eval: prints the test set score case by case
 docs/
   Team10_Journey_Map_Service_Blueprint.pdf
+  testing-plan.md       Testing plan for Check my draft
   about_indiana_gov_project.md   This file
 vite.config.js          Builds both pages; relative base path
 package.json            Scripts and dependencies
@@ -348,6 +375,7 @@ Requires Node.js 20.19+ or 22.12+.
 | `npm install` | Install dependencies |
 | `npm run dev` | Start the local dev server at http://localhost:5173 (court page at /court/) |
 | `npm run build` | Build static files into `dist/` |
+| `npm run eval` | Score the checker on the fictional test petitions |
 | `npm run preview` | Serve the built `dist/` folder |
 | `npm run deploy` | `vercel --prod`, deploy to production |
 
@@ -357,6 +385,7 @@ Requires Node.js 20.19+ or 22.12+.
 - `npm audit` reports vulnerabilities only inside the Vercel CLI's own dependencies, which run only at deploy time. The shipped site's dependencies have none.
 - Hosted on Vercel project `petition-checker` under Vashistha's Vercel account. Only that account can deploy to the live URL; a teammate running `npm run deploy` from their own account would create a separate project. Deploys are manual, not automatic on push.
 - A **Petitioner | Court** toggle at the top right of both pages switches between the two tools. On the petitioner page it sits next to the Safe exit button. In a real deployment the court tool would not be linked from the petitioner page; the toggle is for the prototype.
+- Both pages end with a footer: "Student prototype by Team 10, AI for Impact, Northeastern University, Fall 2026. Not an official Indiana court website or service."
 - The only external request is the Google Fonts stylesheet (Atkinson Hyperlegible, a font designed for legibility). No user text is ever sent.
 
 ### Where to change things
@@ -421,6 +450,12 @@ Requires Node.js 20.19+ or 22.12+.
 **Why do ex parte requests come first within a priority level?** Under Ind. Code 34-26-5-9 the court can issue an ex parte order immediately for domestic or family violence, while harassment-only petitions need notice and a hearing within 30 days.
 
 **Why strip location data from photos?** The petition and its attachments are sent to the respondent, so GPS data in a photo could reveal where the petitioner lives or is staying.
+
+**What is Team 10's one feature for the class?** Check my draft: the incident-by-incident check against the court's published denial reasons, with the fix-and-recheck loop. It complements Team 9's prototype ("Let's Get Ready for Court"), whose "Check my form" looks for blank fields such as the case number, signature and certificate of service; Check my draft looks at whether the narrative itself has what a judge needs.
+
+**How accurate is the checker?** On the team's own 38-problem fictional test set it catches 95%, and 16% of its flags are not real problems. Those numbers are optimistic because the set was also used for tuning. See "Accuracy (test set)".
+
+**How is it being tested with people?** See `docs/testing-plan.md`: stand-in testers work from a fictional scenario sheet for Dana Morales, fix the "Vague draft" in their own words, and answer non-leading debrief questions. Nobody types anything real.
 
 **Who can deploy the live site?** Only the owner of the `petition-checker` Vercel project (Vashistha's account), unless others are added to it.
 

@@ -34,10 +34,22 @@
     <p class="danger"><strong>In danger right now?</strong> Call 911. National Domestic Violence Hotline: 1-800-799-7233, or text START to 88788.</p>
     <p class="danger">This tool does not file anything. Petitions are filed through the <a href="https://public.courts.in.gov/porefsp" target="_blank" rel="noopener">Indiana Protection Order E-filing Service</a>. It gives legal information, not legal advice.</p>
     <div class="demo">
-      <span>Prototype review: load a fictional example.</span>
+      <span>No draft of your own? Put a fictional one in step 3:</span>
       <button class="linkbtn" type="button" data-example="vague">Vague draft</button>
       <button class="linkbtn" type="button" data-example="detailed">Detailed draft</button>
     </div>
+  </section>
+
+  <section class="prep" aria-labelledby="prepH">
+    <h2 id="prepH">Have these nearby</h2>
+    <p class="hint">The checker looks for these in what you write.</p>
+    <ul>
+      <li>The date of each incident, as exact as you can remember</li>
+      <li>Where each one happened, or how: in person, by text, by phone, or online</li>
+      <li>What the person said or did</li>
+      <li>Who else saw or heard it. For anything you didn’t see yourself, the court needs a sworn statement from the person who did.</li>
+      <li>The respondent’s date of birth or Social Security number, if you know either</li>
+    </ul>
   </section>
 
   <section class="step" aria-labelledby="s1">
@@ -131,6 +143,10 @@
     <div id="reviewBody"></div>
   </details>
 </main>
+
+<footer class="foot">
+  <p>Student prototype by Team 10, AI for Impact, Northeastern University, Fall 2026. Not an official Indiana court website or service. All examples are fictional.</p>
+</footer>
 
 <div class="toast" id="toast" role="status"></div>
 <script type="module" src="/src/main.js"></script>

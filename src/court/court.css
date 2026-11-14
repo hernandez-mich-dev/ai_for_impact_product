@@ -5,7 +5,7 @@
 }
 :root[data-theme="dark"]{ --urgent:#F5A3A3; --urgent-bg:#3A1D1D; }
 
-main, .bar-in{ max-width:980px }
+main, .bar-in, .foot{ max-width:980px }
 .tag{ font-weight:400; font-size:.85rem; color:var(--muted); margin-left:.4rem }
 .promise.three{ grid-template-columns:repeat(3,minmax(0,1fr)) }
 
@@ -34,7 +34,7 @@ main, .bar-in{ max-width:980px }
 .card-top{ display:flex; flex-wrap:wrap; align-items:center; gap:.5rem .8rem }
 .rank{ flex:none; width:2rem; height:2rem; border-radius:50%; background:var(--brand); color:var(--brand-ink); display:grid; place-items:center; font-weight:700 }
 .ident{ display:flex; flex-direction:column; min-width:0 }
-.ident b{ font-size:1.05rem }
+.ident h3{ font-size:1.05rem; margin:0 }
 .ident span{ font-size:.88rem; color:var(--muted) }
 .badges{ display:flex; flex-wrap:wrap; gap:.35rem; margin-left:auto }
 .badge{ font-size:.85rem; font-weight:700; padding:.2rem .6rem; border-radius:999px; border:1.5px solid var(--line); white-space:nowrap }
