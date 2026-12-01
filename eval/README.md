@@ -39,6 +39,25 @@ words next to a specific act, and "twice" are questions.
   flagged, the summary reads "Nothing from the court's published denial reasons stood out", which
   is the result a filer is most likely to misread as approval.
 
+## Two sets, and why
+
+| File | Use | Result file |
+| --- | --- | --- |
+| `petitions.js` | Development set. Fix the checker against these. | `results.md` |
+| `holdout.js` | Held-out set. Written after the fixes and scored once. Never fix against these. | `results-holdout.md` |
+
+```bash
+node eval/run.mjs --set holdout --write
+```
+
+The pattern fixes on the `checker-fixes` branch were written against `petitions.js`, so its score
+after the fixes (38 of 38 gaps) only shows the fixes do what they were written to do. The held-out
+score is the honest estimate for wordings nobody has listed: 13 of 21 gaps flagged, and 8 of 27
+incidents not read as incidents. Report the held-out number, not the development one.
+
+One thing did hold on both sets: when an incident goes unread, the summary now says so. It no longer
+says "nothing stood out" about a draft, or a part of a draft, the checker could not read.
+
 ## Limits
 
 - **Written by one author who had read the code.** The petitions and labels were drafted with Claude

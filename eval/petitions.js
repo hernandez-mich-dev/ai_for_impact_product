@@ -128,8 +128,10 @@ export const PETITIONS = [
   { id: "P04", group: "seeded", note: "No time and no place", form: DV, parts: [
     { text: "He threatened me and my kids.", incident: ok({ time: "none", place: false }) } ] },
 
-  { id: "P05", group: "seeded", note: "Three undated acts in one paragraph", form: DV, parts: [
-    { text: "He hit me. He also broke my phone. He threatened my sister.", incident: ok({ time: "none", place: false, count: 3 }) } ] },
+  // Reworded 2026-12-01: the first version ("He hit me. He also broke my phone. He threatened my
+  // sister.") did not say whether these were one event or three, so its count could not be labelled.
+  { id: "P05", group: "seeded", note: "Three undated incidents in one paragraph", form: DV, parts: [
+    { text: "He hit me. Another time he broke my phone. The week before that he threatened my sister.", incident: ok({ time: "none", place: false, count: 3 }) } ] },
 
   /* ---------- Seeded: what was done is missing or general ---------- */
   { id: "A01", group: "seeded", note: "General words only, date and place given", form: DV, parts: [

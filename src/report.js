@@ -1,7 +1,8 @@
 /* ================================================================
    Rendering the report
    ================================================================ */
-import { SOURCES, KIND_LABEL } from "./content.js";
+import { SOURCES, KIND_LABEL, SUMMARY } from "./content.js";
+import { summarize } from "./rules.js";
 import { esc, toast } from "./util.js";
 
 export function highlight(text, phrases){
@@ -46,13 +47,7 @@ function incidentHtml(inc, flags, n){
 
 let lastResult = null;
 export function renderReport(form, r){
-  const all = [...r.petition, ...r.respondent, ...r.perIncident.flatMap(x => x.flags)];
-  const gaps = all.filter(m => m.kind === "gap").length;
-  const qs = all.filter(m => m.kind === "question").length;
-  const n = r.incidents.length;
-  let summary = `The checker found ${n} incident${n === 1 ? "" : "s"}. `;
-  if (!gaps && !qs) summary += "Nothing from the court’s published denial reasons stood out.";
-  else summary += [gaps ? `${gaps} possible gap${gaps === 1 ? "" : "s"}` : "", qs ? `${qs} question${qs === 1 ? "" : "s"}` : ""].filter(Boolean).join(" and ") + " to look at.";
+  const summary = summarize(r).text;
 
   let html = `<section class="report" tabindex="-1" id="reportCard"><h2>What the checker found</h2><p class="summary">${esc(summary)}</p>`;
   if (r.petition.length) html += `<h3 class="group-h">About the petition</h3><ul class="flags">${r.petition.map(flagHtml).join("")}</ul>`;
@@ -64,7 +59,7 @@ export function renderReport(form, r){
     html += `<h3 class="group-h">Incident by incident</h3><p class="bg-note">The checker didn’t find an incident in the draft: a description of something the respondent did. Paste the part of the draft that describes what happened, then check again.</p>`;
   }
   if (r.background.length){
-    html += `<h3 class="group-h">Background</h3><p class="bg-note">These parts don’t describe something the respondent did, so they aren’t counted as incidents.</p>`;
+    html += `<h3 class="group-h">Background</h3><p class="bg-note">${esc(SUMMARY.backgroundNote())}</p>`;
     html += r.background.map(b => `<blockquote class="bg-note" style="margin:.5rem 0;padding-left:.85rem;border-left:3px solid var(--line)">${esc(b.text)}</blockquote>`).join("");
   }
   html += `<div class="report-foot">Edit your draft above and check again as often as you like.

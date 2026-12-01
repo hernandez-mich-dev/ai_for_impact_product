@@ -1,5 +1,5 @@
-import { MESSAGES } from "./content.js";
-import { extractIncidents } from "./extract.js";
+import { MESSAGES, SUMMARY } from "./content.js";
+import { extractIncidents, looksEnglish } from "./extract.js";
 
 /* ================================================================
    Step 4: deterministic rule checks.
@@ -37,5 +37,26 @@ export function evaluate(form){
   if (form.dob === "yes" || form.ssn === "yes") respondent.push(MESSAGES.respondentOk());
   else if (form.dob === "no" && form.ssn === "no") respondent.push(MESSAGES.respondentId());
   const perIncident = incidents.map((inc, i) => ({ inc, flags: incidentFlags(inc, i + 1) }));
-  return { incidents, background, petition, respondent, perIncident };
+  return { incidents, background, petition, respondent, perIncident, english: looksEnglish(form.draft) };
+}
+
+/* ================================================================
+   The sentence at the top of the report. state is one of:
+     "notEnglish"  the draft could not be read at all
+     "noIncident"  no incident was read, so nothing was checked
+     "flagged"     at least one gap or question
+     "allClear"    incidents were read and nothing was raised
+   allClear is the only state that says nothing stood out, and it
+   needs at least one incident that was actually read.
+   ================================================================ */
+export function summarize(r){
+  const all = [...r.petition, ...r.respondent, ...r.perIncident.flatMap(x => x.flags)];
+  const gaps = all.filter(m => m.kind === "gap").length;
+  const qs = all.filter(m => m.kind === "question").length;
+  const n = r.incidents.length;
+  if (r.english === false) return { state: "notEnglish", text: SUMMARY.notEnglish(), gaps, qs };
+  if (!n) return { state: "noIncident", text: SUMMARY.noIncident() + (gaps || qs ? SUMMARY.alsoFlagged(gaps, qs) : ""), gaps, qs };
+  const unread = r.background.length ? SUMMARY.unread(r.background.length) : "";
+  if (gaps || qs) return { state: "flagged", text: SUMMARY.flagged(n, gaps, qs) + unread, gaps, qs };
+  return { state: "allClear", text: SUMMARY.allClear(n) + unread, gaps, qs };
 }
