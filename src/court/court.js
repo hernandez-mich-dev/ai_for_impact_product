@@ -33,8 +33,16 @@ function waiting(){
    Rendering
    ================================================================ */
 const fmtFiled = d => d.toLocaleString("en-US", { month:"short", day:"numeric", hour:"numeric", minute:"2-digit" });
+/* Sample filing times are fixed so triage labels stay stable between demos.
+   Their waits are measured against a clock that starts 45 minutes after the
+   newest sample was filed, so the queue reads as recent intake and not as a
+   backlog that grows every day. A petition added on the page keeps the real
+   clock, because its dates are read relative to when it was added. */
+const NEWEST_SAMPLE = Math.max(...SAMPLES.map(p => +new Date(p.filedAt)));
+const SAMPLE_CLOCK_LAG = Date.now() - (NEWEST_SAMPLE + 45 * 60000);
 function fmtWait(d){
-  const min = Math.max(0, Math.round((Date.now() - d) / 60000));
+  const now = +d <= NEWEST_SAMPLE ? Date.now() - SAMPLE_CLOCK_LAG : Date.now();
+  const min = Math.max(0, Math.round((now - d) / 60000));
   if (min < 60) return `${min} min`;
   if (min < 48 * 60) return `${Math.round(min / 60)} h`;
   return `${Math.round(min / 1440)} days`;
