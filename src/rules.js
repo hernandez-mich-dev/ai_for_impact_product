@@ -31,13 +31,15 @@ export function evaluate(form){
     else petition.push(MESSAGES.relOk());
   }
   if (form.bases.size === 1 && form.bases.has("harassment")) petition.push(MESSAGES.harassmentOnly());
-  if (form.bases.has("stalking")){
+  const english = looksEnglish(form.draft);
+  // The stalking count comes from the draft, so it is only stated for a draft the checker could read.
+  if (form.bases.has("stalking") && english){
     petition.push(incidents.length < 2 ? MESSAGES.stalkingFew(incidents.length) : MESSAGES.stalkingOk(incidents.length));
   }
   if (form.dob === "yes" || form.ssn === "yes") respondent.push(MESSAGES.respondentOk());
   else if (form.dob === "no" && form.ssn === "no") respondent.push(MESSAGES.respondentId());
   const perIncident = incidents.map((inc, i) => ({ inc, flags: incidentFlags(inc, i + 1) }));
-  return { incidents, background, petition, respondent, perIncident, english: looksEnglish(form.draft) };
+  return { incidents, background, petition, respondent, perIncident, english };
 }
 
 /* ================================================================

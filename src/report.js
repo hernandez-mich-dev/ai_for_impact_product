@@ -47,18 +47,23 @@ function incidentHtml(inc, flags, n){
 
 let lastResult = null;
 export function renderReport(form, r){
-  const summary = summarize(r).text;
+  const { state, text: summary } = summarize(r);
+  // A draft the checker could not read gets the summary and the form checks only.
+  // The incident and background sections would talk about a draft that was never read.
+  const unreadable = state === "notEnglish";
 
   let html = `<section class="report" tabindex="-1" id="reportCard"><h2>What the checker found</h2><p class="summary">${esc(summary)}</p>`;
   if (r.petition.length) html += `<h3 class="group-h">About the petition</h3><ul class="flags">${r.petition.map(flagHtml).join("")}</ul>`;
   if (r.respondent.length) html += `<h3 class="group-h">About the respondent</h3><ul class="flags">${r.respondent.map(flagHtml).join("")}</ul>`;
-  if (r.perIncident.length){
+  if (unreadable){
+    // nothing below the form checks
+  } else if (r.perIncident.length){
     html += `<h3 class="group-h">Incident by incident</h3><p class="bg-note">Highlighted words are what the checker reacted to.</p>`;
     html += r.perIncident.map((x, i) => incidentHtml(x.inc, x.flags, i + 1)).join("");
   } else {
     html += `<h3 class="group-h">Incident by incident</h3><p class="bg-note">The checker didn’t find an incident in the draft: a description of something the respondent did. Paste the part of the draft that describes what happened, then check again.</p>`;
   }
-  if (r.background.length){
+  if (r.background.length && !unreadable){
     html += `<h3 class="group-h">Background</h3><p class="bg-note">${esc(SUMMARY.backgroundNote())}</p>`;
     html += r.background.map(b => `<blockquote class="bg-note" style="margin:.5rem 0;padding-left:.85rem;border-left:3px solid var(--line)">${esc(b.text)}</blockquote>`).join("");
   }
