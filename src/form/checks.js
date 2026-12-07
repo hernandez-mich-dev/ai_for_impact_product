@@ -33,13 +33,19 @@ function realDate(y, m, d){
    Returns { kind: "full" | "month" | "none", date } where date is the day,
    or the first of the month for a month-and-year answer. */
 export function parseIncidentDate(text){
-  const s = String(text || "").trim().replace(/\s+/g, " ");
+  // "on or about", "around" and the like are dropped: the form's own label is "(On or about)".
+  const s = String(text || "").trim().replace(/\s+/g, " ")
+    .replace(/^(?:on or about|on or around|about|around|approx(?:imately)?\.?|circa|early|mid|late|in|on)[ -]/i, "");
   let m;
-  if ((m = s.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4}|\d{2})$/))){
+  if ((m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/))){
+    const date = realDate(+m[1], +m[2] - 1, +m[3]);
+    return date ? { kind: "full", date } : { kind: "none" };
+  }
+  if ((m = s.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4}|\d{2})$/))){
     const date = realDate(fullYear(m[3]), +m[1] - 1, +m[2]);
     return date ? { kind: "full", date } : { kind: "none" };
   }
-  if ((m = s.match(/^(\d{1,2})[/-](\d{4})$/))){
+  if ((m = s.match(/^(\d{1,2})[/.-](\d{4})$/))){
     return +m[1] >= 1 && +m[1] <= 12 ? { kind: "month", date: new Date(+m[2], +m[1] - 1, 1) } : { kind: "none" };
   }
   if ((m = s.match(/^([A-Za-z]{3,9})\.? (\d{1,2})(?:st|nd|rd|th)?,? (\d{4})$/)) && monthIndex(m[1]) >= 0){
@@ -57,8 +63,10 @@ export function parseIncidentDate(text){
 }
 
 // The form's own phrase: a prepared description may be uploaded after typing "See Attachment" in the details box.
-// This is the one place the details box is looked at, and only for that phrase.
-const SEE_ATTACHMENT = /\bsee\s+(?:the\s+)?attach(?:ment|ments|ed)\b/i;
+// This is the one place the details box is looked at, and only when the box holds little more than
+// that phrase ("See Attachment", "see attached statement"). A description that mentions an
+// attachment in passing still describes the incident, so it is left alone.
+const SEE_ATTACHMENT = /^(?:please )?see (?:the )?attach(?:ment|ments|ed)(?: [a-z0-9]+){0,3}$/;
 const norm = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 // The six Committed Acts boxes that the court's instructions list under domestic or family violence (PO-0102 p. 2)
 const DV_ACTS = { attempt: "attempted physical harm", threat: "threatened physical harm", harm: "caused physical harm", fear: "fear of physical harm", sexual: "forced sexual activity", animal: "animal cruelty" };
@@ -143,8 +151,10 @@ export function runChecks(form, today = new Date()){
   } else if (harassmentOnly && incidents.length === 1) add("harassmentOne", "incidents", M.harassmentOne());
 
   // Incident Details: the filer on no witness list at all gets one message in place of one per incident
+  // The filer is on a list when added with "Add me" or typed in under their own name
+  const isFiler = (w) => w.self || (has(form.petitioner) && norm(w.name) === norm(form.petitioner));
   const lists = incidents.map(inc => inc.witnesses || []);
-  const onNone = lists.length > 0 && lists.every(l => l.length && !l.some(w => w.self));
+  const onNone = lists.length > 0 && lists.every(l => l.length && !l.some(isFiler));
   if (onNone) add("notWitnessAny", "incidents", M.notWitnessAny(incidents.length));
 
   // Incident Details: each incident's own fields
@@ -154,8 +164,8 @@ export function runChecks(form, today = new Date()){
       if (d.kind === "none") add("dateNotDate", "incidents", M.dateNotDate(n, String(inc.date).trim()), n);
       else if (d.date > today) add("dateFuture", "incidents", M.dateFuture(n, String(inc.date).trim()), n);
     }
-    if (!onNone && lists[i].length && !lists[i].some(w => w.self)) add("notWitness", "incidents", M.notWitness(n), n);
-    if (SEE_ATTACHMENT.test(inc.details || "") && !(inc.files || []).length) add("seeAttachment", "incidents", M.seeAttachment(n), n);
+    if (!onNone && lists[i].length && !lists[i].some(isFiler)) add("notWitness", "incidents", M.notWitness(n), n);
+    if (SEE_ATTACHMENT.test(norm(inc.details)) && !(inc.files || []).length) add("seeAttachment", "incidents", M.seeAttachment(n), n);
   });
 
   dupes.forEach(([a, b]) => add("sameDatePlace", "incidents", M.sameDatePlace(a, b, stalking ? "stalking" : "harassment"), b));

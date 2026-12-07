@@ -120,8 +120,14 @@ expect("two incidents say any incident", [anyText(2).startsWith("Your name is no
 const att = (details, files) => ({ ...inc("10/14/2026", "Our kitchen"), details, ...(files ? { files } : {}) });
 expect("See Attachment with no file",
   ids(form({ ...dvBase, incidents: [att("See Attachment")] })), ["seeAttachment#1"]);
-expect("see attached, any case, inside a sentence",
+expect("see attached statement, any case",
   ids(form({ ...dvBase, incidents: [att("Please SEE ATTACHED statement.")] })), ["seeAttachment#1"]);
+expect("a description that mentions an attachment still describes the incident",
+  ids(form({ ...dvBase, incidents: [att("He hit me in the kitchen, see attached photos.")] })), []);
+expect("the filer typed in as a witness counts as the filer",
+  ids(form({ ...dvBase, petitioner: "Jordan Avery", incidents: [inc("10/14/2026", "Our kitchen", [{ name: "jordan  avery", self: false }])] })), []);
+for (const [text, kind] of [["2026-10-14", "full"], ["10.14.2026", "full"], ["around March 2026", "month"], ["on or about 10/14/2026", "full"], ["early 10/2026", "month"], ["about a month ago", "none"], ["2026-13-40", "none"]])
+  expect(`date "${text}" reads as ${kind}`, [parseIncidentDate(text).kind], [kind]);
 expect("See Attachment with a file",
   ids(form({ ...dvBase, incidents: [att("See Attachment", ["statement.pdf"])] })), []);
 expect("an ordinary description is not looked at",
