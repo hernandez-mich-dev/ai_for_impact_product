@@ -1,0 +1,117 @@
+/* Form demo page. Builds on the shared tokens in ../styles.css. */
+:root{ --alert:#9B1C1C; --alert-bg:#FBE4E4; }
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){ --alert:#F5A3A3; --alert-bg:#3A1D1D; }
+}
+:root[data-theme="dark"]{ --alert:#F5A3A3; --alert-bg:#3A1D1D; }
+
+main, .bar-in, .ab-in{ max-width:1040px }
+.tag{ font-weight:400; font-size:.85rem; color:var(--muted); margin-left:.4rem }
+
+/* Checks off / on */
+.ab{ position:sticky; top:calc(env(safe-area-inset-top,0px) + 3.6rem); z-index:8; background:var(--bg); border-bottom:1px solid var(--line) }
+.ab-in{ margin:0 auto; padding:.55rem 1.1rem; display:flex; align-items:center; gap:.8rem; flex-wrap:wrap }
+.ab-label{ font-weight:700; font-size:.95rem }
+.ab-switch{ display:inline-flex; border:1.5px solid var(--brand); border-radius:10px; overflow:hidden }
+.ab-switch button{ font:inherit; font-size:.98rem; border:0; background:var(--surface); color:var(--brand); padding:.5rem 1rem; min-height:44px; cursor:pointer }
+.ab-switch button[aria-pressed="true"]{ background:var(--brand); color:var(--brand-ink); font-weight:700 }
+.ab-switch button:focus-visible{ outline-offset:-3px }
+
+.mock{ margin:1.1rem 0 .2rem; padding:.7rem .9rem; border:1px dashed var(--line); border-radius:10px; background:var(--surface); font-size:.95rem }
+main > .demo{ margin-top:.7rem; padding-top:.7rem; border-top:0 }
+
+.layout{ display:grid; grid-template-columns:230px minmax(0,1fr); gap:1.6rem; margin-top:1.2rem; align-items:start }
+
+/* Step list, after the court's "Petition Creation Process" column */
+.steps h2{ font-size:1.15rem; margin:0 0 .6rem; line-height:1.25 }
+.steps ol{ list-style:none; margin:0; padding:0; border:1px solid var(--line); border-radius:10px; overflow:hidden; background:var(--surface) }
+.steps li + li{ border-top:1px solid var(--line) }
+.steps button, .steps span.off{ display:flex; justify-content:space-between; align-items:center; gap:.5rem; width:100%; font:inherit; font-size:.95rem; text-align:left; padding:.5rem .7rem; min-height:40px; border:0; background:none; color:var(--ink) }
+.steps button{ cursor:pointer }
+.steps button:hover{ background:var(--brand-soft) }
+.steps button[aria-current="step"]{ background:var(--brand); color:var(--brand-ink); font-weight:700 }
+.steps span.off{ color:var(--muted); opacity:.7 }
+.steps .mark{ font-size:.85rem; color:var(--ok) }
+.steps button[aria-current="step"] .mark{ color:inherit }
+.steps .badge{ font-size:.8rem; font-weight:700; padding:.05rem .5rem; border-radius:999px; background:var(--gap-bg); color:var(--gap) }
+.steps .note{ font-size:.82rem; color:var(--muted); margin:.5rem 0 0 }
+
+/* One step of the form */
+.formstep{ background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:1.1rem 1.2rem 1.3rem }
+.formstep h1{ font-size:1.55rem; line-height:1.2; margin:0 0 .8rem; padding-bottom:.6rem; border-bottom:1px solid var(--line) }
+.formstep h3{ font-size:1.05rem; margin:1.1rem 0 .4rem }
+.q{ font-weight:700; margin:1rem 0 .4rem }
+.q em{ color:var(--alert); font-weight:700 }
+.req{ color:var(--alert) }
+.opts{ display:grid; gap:.15rem; margin:0; padding:0; border:0 }
+.opts label{ display:flex; gap:.6rem; align-items:flex-start; padding:.3rem .2rem; cursor:pointer; border-radius:6px }
+.opts label:hover{ background:var(--brand-soft) }
+.opts input[type="checkbox"], .opts input[type="radio"]{ flex:none; width:1.15rem; height:1.15rem; margin-top:.25rem; accent-color:var(--brand) }
+.opts.sub{ margin-left:1.6rem }
+.opts.sub label:has(input:disabled){ color:var(--muted); cursor:default }
+.opts input[type="text"]{ display:block; margin:.2rem 0 .3rem 1.75rem; width:min(100%,22rem) }
+.pair{ display:grid; grid-template-columns:1fr 1fr; gap:1rem }
+.field label{ display:block; font-weight:700; margin-bottom:.2rem }
+.formstep select, .formstep input[type="text"], dialog input[type="text"], dialog textarea{
+  font:inherit; width:100%; padding:.45rem .6rem; min-height:42px; border:1.5px solid var(--line); border-radius:8px; background:var(--surface); color:var(--ink)
+}
+.alert{ display:flex; gap:.7rem; align-items:flex-start; border-radius:10px; padding:.75rem .9rem; margin:.8rem 0; font-weight:700; font-size:.97rem }
+.alert::before{ flex:none; width:1.6rem; height:1.6rem; border-radius:50%; display:grid; place-items:center; font-weight:700; color:var(--surface) }
+.alert.info{ background:var(--q-bg); color:var(--q) } .alert.info::before{ content:"i"; background:var(--q) }
+.alert.warn{ background:var(--gap-bg); color:var(--gap) } .alert.warn::before{ content:"!"; background:var(--gap) }
+.alert.danger{ background:var(--alert-bg); color:var(--alert) } .alert.danger::before{ content:"!"; background:var(--alert) }
+.alert[hidden]{ display:none }
+
+/* Incident cards */
+.inc-head{ display:flex; justify-content:space-between; align-items:center; gap:.8rem; flex-wrap:wrap; margin-top:1rem }
+.inc-head h3{ margin:0 }
+.btn.small{ min-height:40px; padding:.45rem .9rem; font-size:.95rem }
+.card{ border:1px solid var(--line); border-radius:10px; padding:.8rem .9rem; margin:.8rem 0 }
+.card-title{ display:flex; justify-content:space-between; gap:.6rem; align-items:flex-start; font-weight:700; padding-bottom:.4rem; border-bottom:1px solid var(--line) }
+.card-title .tools{ display:flex; gap:.35rem; flex:none }
+.iconbtn{ font:inherit; font-size:.85rem; border:1px solid var(--line); background:var(--surface); color:var(--brand); border-radius:6px; padding:.2rem .55rem; min-height:32px; cursor:pointer }
+.details{ margin:.5rem 0 .2rem; white-space:pre-line }
+.card .lbl{ font-weight:700; margin-top:.6rem }
+.wit-row{ display:flex; flex-wrap:wrap; gap:.4rem; align-items:center; margin:.4rem 0 }
+.chip{ display:inline-flex; align-items:center; gap:.35rem; font-size:.92rem; padding:.2rem .3rem .2rem .65rem; border-radius:999px; background:var(--bg); border:1px solid var(--line) }
+.chip button{ font:inherit; border:0; background:none; color:var(--muted); cursor:pointer; min-width:28px; min-height:28px; border-radius:50% }
+.wit-add{ display:flex; flex-wrap:wrap; gap:.4rem; align-items:center }
+.formstep .wit-add input[type="text"]{ flex:0 1 14rem; width:14rem; min-height:40px }
+
+/* Petition Check panel: only shown with checks on */
+.pc{ margin-top:1rem; background:var(--surface); border:2px solid var(--brand); border-radius:12px; padding:1rem 1.1rem 1.1rem }
+.pc h2{ font-size:1.15rem; margin:0 0 .15rem; color:var(--brand) }
+.pc .sub{ font-size:.92rem; color:var(--muted); margin:0 0 .7rem }
+.pc .none{ margin:0; color:var(--muted) }
+.pc .src a{ color:inherit }
+.pc h3{ font-size:1rem; margin:1rem 0 .4rem }
+
+.summary-box{ border:1px solid var(--line); border-radius:10px; padding:.8rem .9rem; margin:.8rem 0; background:var(--bg) }
+.summary-box b{ display:block; margin-bottom:.2rem }
+
+.nav{ display:flex; justify-content:space-between; gap:.6rem; margin-top:1rem }
+.nav .btn{ min-height:44px; padding:.55rem 1.1rem }
+
+dialog{ width:min(46rem, calc(100vw - 2rem)); border:1px solid var(--line); border-radius:12px; padding:1.1rem 1.2rem; background:var(--surface); color:var(--ink) }
+dialog::backdrop{ background:rgba(10,14,22,.55) }
+dialog h3{ font-size:1.35rem; margin:0 0 .8rem; padding-bottom:.5rem; border-bottom:1px solid var(--line) }
+.dlg-row{ display:flex; gap:1rem; flex-wrap:wrap; margin-bottom:.7rem }
+.dlg-row .field{ flex:1 1 13rem } .dlg-row .field.grow{ flex:2 1 18rem }
+dialog textarea{ resize:vertical; min-height:9rem }
+.count{ text-align:right; font-size:.88rem; color:var(--muted) }
+.dlg-foot{ display:flex; justify-content:flex-end; gap:.5rem; margin-top:.6rem; padding-top:.7rem; border-top:1px solid var(--line) }
+
+@media (max-width:760px){
+  .layout{ grid-template-columns:minmax(0,1fr); gap:.8rem }
+  .steps{ min-width:0 }
+  .steps h2{ font-size:1rem }
+  .steps ol{ display:flex; overflow-x:auto; border-radius:10px }
+  .steps li + li{ border-top:0; border-left:1px solid var(--line) }
+  .steps li.offrow{ display:none }
+  .steps button{ white-space:nowrap }
+  .pair{ grid-template-columns:1fr }
+  .ab{ top:calc(env(safe-area-inset-top,0px) + 3.3rem) }
+  .ab-label{ display:none }
+  .ab-switch{ width:100% } .ab-switch button{ flex:1; padding:.5rem .4rem; font-size:.92rem }
+}
+.steps small{ font-size:.75rem; white-space:nowrap }

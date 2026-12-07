@@ -1,0 +1,90 @@
+// Tests for the form demo's field checks. Run: node eval/form-checks.mjs
+// All petitions here are fictional.
+import { runChecks, parseIncidentDate } from "../src/form/checks.js";
+import { FORM_MESSAGES, ADVICE_PHRASES } from "../src/form/messages.js";
+
+const TODAY = new Date(2026, 11, 7); // Dec 7, 2026, fixed so the future-date case stays stable
+const me = { name: "Jordan Avery", self: true };
+const other = { name: "Dana Whitfield", self: false };
+const inc = (date, place, witnesses = [me]) => ({ date, place, details: "(not read by these checks)", witnesses });
+const form = (o) => ({ reasons: [], relGroup: "", relLine: "", acts: [], incidents: [], ...o });
+
+let failed = 0;
+function expect(name, got, want){
+  const g = [...got].sort().join(", "), w = [...want].sort().join(", ");
+  const ok = g === w;
+  if (!ok) failed++;
+  console.log(`${ok ? "ok  " : "FAIL"}  ${name}${ok ? "" : `\n        got:  ${g || "(nothing)"}\n        want: ${w || "(nothing)"}`}`);
+}
+const ids = (f) => runChecks(f, TODAY).map(m => m.id + (m.incident ? `#${m.incident}` : ""));
+
+// Dates
+const dateCases = [
+  ["10/14/2026", "full"], ["10-14-26", "full"], ["10/2026", "month"], ["October 14, 2026", "full"],
+  ["Oct 2026", "month"], ["14 October 2026", "full"], ["02/31/2026", "none"], ["13/2026", "none"],
+  ["last summer", "none"], ["a while ago", "none"], ["around Halloween", "none"], ["", "none"]
+];
+for (const [text, kind] of dateCases) expect(`date "${text}" reads as ${kind}`, [parseIncidentDate(text).kind], [kind]);
+
+// Nothing to say
+expect("complete domestic violence petition raises nothing",
+  ids(form({ reasons: ["dv"], relGroup: "family", relLine: "spouse", acts: ["harm"], incidents: [inc("10/14/2026", "Our kitchen")] })), []);
+expect("empty form raises nothing", ids(form({})), []);
+
+// Stalking count
+expect("stalking with one incident",
+  ids(form({ reasons: ["stalking"], acts: ["stalking"], incidents: [inc("10/14/2026", "My work")] })), ["stalkingFew"]);
+expect("stalking with no incidents yet",
+  ids(form({ reasons: ["stalking"], acts: ["stalking"] })), ["stalkingFew"]);
+expect("stalking with two incidents",
+  ids(form({ reasons: ["stalking"], acts: ["stalking"], incidents: [inc("10/14/2026", "My work"), inc("11/02/2026", "My home")] })), ["stalkingOk"]);
+expect("stalking chosen only on the Relationship step still counts",
+  ids(form({ relGroup: "nonfamily", relLine: "stalking", incidents: [inc("10/14/2026", "My work")] })), ["stalkingFew"]);
+
+// Harassment
+expect("harassment only, one incident",
+  ids(form({ reasons: ["harassment"], acts: ["harassment"], incidents: [inc("10/14/2026", "My work")] })), ["harassmentOnly", "harassmentOne"]);
+expect("harassment only, two incidents",
+  ids(form({ reasons: ["harassment"], acts: ["harassment"], incidents: [inc("10/14/2026", "My work"), inc("11/02/2026", "My home")] })), ["harassmentOnly"]);
+expect("harassment with another reason is not harassment alone",
+  ids(form({ reasons: ["harassment", "dv"], relGroup: "family", relLine: "dating", acts: ["harassment", "harm"], incidents: [inc("10/14/2026", "My work")] })), []);
+
+// Relationship
+expect("domestic violence only, not a family or household member",
+  ids(form({ reasons: ["dv"], relGroup: "nonfamily", relLine: "harassment", acts: ["harm"], incidents: [inc("10/14/2026", "My work")] })), ["dvNotFamily", "mismatch"]);
+expect("relationship says stalking, filing reason does not",
+  ids(form({ reasons: ["sex"], relGroup: "nonfamily", relLine: "stalking", acts: ["sex"], incidents: [inc("10/14/2026", "My work"), inc("11/02/2026", "My home")] })), ["mismatch", "stalkingOk"]);
+
+// Same choice on two steps
+expect("stalking on Filing Reason, not on Committed Acts",
+  ids(form({ reasons: ["stalking"], acts: ["fear"], incidents: [inc("10/14/2026", "My work"), inc("11/02/2026", "My home")] })), ["mismatch", "stalkingOk"]);
+expect("no comparison before Committed Acts is answered",
+  ids(form({ reasons: ["sex"] })), []);
+
+// Each incident
+expect("date field is not a date",
+  ids(form({ reasons: ["dv"], relGroup: "family", relLine: "spouse", acts: ["harm"], incidents: [inc("last summer", "Our kitchen")] })), ["dateNotDate#1"]);
+expect("month and year is accepted",
+  ids(form({ reasons: ["dv"], relGroup: "family", relLine: "spouse", acts: ["harm"], incidents: [inc("10/2026", "Our kitchen")] })), []);
+expect("date in the future",
+  ids(form({ reasons: ["dv"], relGroup: "family", relLine: "spouse", acts: ["harm"], incidents: [inc("12/25/2026", "Our kitchen")] })), ["dateFuture#1"]);
+expect("filer not on the witness list",
+  ids(form({ reasons: ["dv"], relGroup: "family", relLine: "spouse", acts: ["harm"], incidents: [inc("10/14/2026", "Our kitchen", [other])] })), ["notWitness#1"]);
+expect("no witnesses yet is left to the form's own rule",
+  ids(form({ reasons: ["dv"], relGroup: "family", relLine: "spouse", acts: ["harm"], incidents: [inc("10/14/2026", "Our kitchen", [])] })), []);
+
+// Two incidents that look like one
+expect("same date and place when stalking is selected",
+  ids(form({ reasons: ["stalking"], acts: ["stalking"], incidents: [inc("10/14/2026", "My work"), inc("10/14/2026", "my work.")] })), ["stalkingOk", "sameDatePlace#2"]);
+expect("same date and place does not matter for domestic violence",
+  ids(form({ reasons: ["dv"], relGroup: "family", relLine: "spouse", acts: ["harm"], incidents: [inc("10/14/2026", "Our kitchen"), inc("10/14/2026", "Our kitchen")] })), []);
+
+// Wording: no advice phrases in any message
+const samples = Object.entries(FORM_MESSAGES).map(([k, fn]) => [k, fn(1, "example", "example").text]);
+const advice = samples.filter(([, text]) => ADVICE_PHRASES.test(text)).map(([k]) => k);
+expect(`advice test on ${samples.length} messages`, advice, []);
+const noSource = Object.entries(FORM_MESSAGES).filter(([k, fn]) => !fn(1, "example", "example").src.length).map(([k]) => k);
+expect("only the plain consistency messages have no source", noSource, ["mismatch", "dateFuture"]);
+
+console.log(failed ? `\n${failed} failed` : "\nall passed");
+process.exit(failed ? 1 : 0);

@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Form demo: the filing form with and without checks</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+</head>
+<body>
+<header class="bar">
+  <div class="bar-in">
+    <span class="bar-name">Petition check <span class="tag">Form demo</span></span>
+    <div class="bar-right">
+      <nav class="switch" aria-label="Switch between tools">
+        <a href="../">Petitioner</a>
+        <a href="../court/">Court</a>
+        <a href="./" aria-current="page">Form</a>
+      </nav>
+      <button class="exit" id="exitBtn" type="button" aria-label="Safe exit: clear this page and leave">Safe exit<small>Esc twice</small></button>
+    </div>
+  </div>
+</header>
+
+<div class="ab" role="group" aria-label="Compare the form with and without checks">
+  <div class="ab-in">
+    <span class="ab-label">Compare</span>
+    <div class="ab-switch">
+      <button type="button" id="abOff" aria-pressed="true">Form as it is today</button>
+      <button type="button" id="abOn" aria-pressed="false">With Petition Check</button>
+    </div>
+  </div>
+</div>
+
+<main>
+  <p class="mock"><strong>Demonstration mock, not the court’s site.</strong> It follows four steps of Indiana’s Protection Order E-filing Service, with the court’s own questions. Nothing is filed, saved or sent, and every name is fictional.</p>
+
+  <div class="demo">
+    <span>Load fictional answers:</span>
+    <button class="linkbtn" type="button" data-example="gaps">Stalking, one incident</button>
+    <button class="linkbtn" type="button" data-example="complete">Stalking, two incidents</button>
+    <button class="linkbtn" type="button" data-example="clear">Clear the form</button>
+  </div>
+
+  <div class="layout">
+    <nav class="steps" aria-label="Petition creation process">
+      <h2>Petition Creation Process</h2>
+      <ol id="stepList"></ol>
+    </nav>
+
+    <div class="pane">
+      <section class="formstep" id="stepBody" aria-live="polite"></section>
+      <section class="pc" id="pc" hidden aria-live="polite" aria-labelledby="pcH"></section>
+      <div class="nav" id="stepNav"></div>
+    </div>
+  </div>
+</main>
+
+<dialog id="incDlg" aria-labelledby="incDlgH">
+  <form method="dialog" id="incForm" novalidate>
+    <h3 id="incDlgH">New Incident</h3>
+    <div class="dlg-row">
+      <div class="field">
+        <label for="incDate">Date of Incident (On or about): <span class="req">*</span></label>
+        <input id="incDate" type="text" maxlength="50" placeholder="MM/YYYY OR MM/DD/YYYY" autocomplete="off">
+      </div>
+      <div class="field grow">
+        <label for="incPlace">Place of Incident: <span class="req">*</span></label>
+        <input id="incPlace" type="text" autocomplete="off">
+      </div>
+    </div>
+    <div class="field">
+      <label for="incDetails">Incident Details: <span class="req">*</span></label>
+      <textarea id="incDetails" rows="7" maxlength="3000"></textarea>
+      <div class="count"><span id="incCount">0</span>/3000</div>
+    </div>
+    <p class="alert danger" id="incErr" hidden>Date, place and details are all required.</p>
+    <div class="dlg-foot">
+      <button class="btn small" type="submit" id="incOk">OK</button>
+      <button class="btn ghost small" type="button" id="incCancel">Cancel</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status"></div>
+<script type="module" src="/src/form/form.js"></script>
+</body>
+</html>

@@ -1,0 +1,107 @@
+import { FORM_MESSAGES as M } from "./messages.js";
+
+/* ================================================================
+   Field checks for the form demo. No DOM access and no text reading:
+   runChecks() takes plain answers and returns fixed messages.
+
+   form = {
+     reasons:  ["dv" | "sex" | "stalking" | "harassment"],   Filing Reason
+     relGroup: "family" | "nonfamily" | "",                   Relationship
+     relLine:  string,       for nonfamily: "stalking" | "sex" | "harassment"
+     acts:     [string],     Committed Acts; includes "stalking" | "sex" | "harassment"
+     incidents: [{ date, place, details, witnesses: [{ name, self }] }]
+   }
+   Each result: { id, step, kind, text, src, incident? }
+   ================================================================ */
+const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+const monthIndex = (word) => MONTHS.indexOf(word.toLowerCase().slice(0, 3));
+const fullYear = (y) => (y.length === 2 ? 2000 + +y : +y);
+function realDate(y, m, d){
+  const dt = new Date(y, m, d);
+  return dt.getFullYear() === y && dt.getMonth() === m && dt.getDate() === d ? dt : null;
+}
+
+/* The form asks for MM/YYYY or MM/DD/YYYY. Month names are accepted too.
+   Returns { kind: "full" | "month" | "none", date } where date is the day,
+   or the first of the month for a month-and-year answer. */
+export function parseIncidentDate(text){
+  const s = String(text || "").trim().replace(/\s+/g, " ");
+  let m;
+  if ((m = s.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4}|\d{2})$/))){
+    const date = realDate(fullYear(m[3]), +m[1] - 1, +m[2]);
+    return date ? { kind: "full", date } : { kind: "none" };
+  }
+  if ((m = s.match(/^(\d{1,2})[/-](\d{4})$/))){
+    return +m[1] >= 1 && +m[1] <= 12 ? { kind: "month", date: new Date(+m[2], +m[1] - 1, 1) } : { kind: "none" };
+  }
+  if ((m = s.match(/^([A-Za-z]{3,9})\.? (\d{1,2})(?:st|nd|rd|th)?,? (\d{4})$/)) && monthIndex(m[1]) >= 0){
+    const date = realDate(+m[3], monthIndex(m[1]), +m[2]);
+    return date ? { kind: "full", date } : { kind: "none" };
+  }
+  if ((m = s.match(/^(\d{1,2})(?:st|nd|rd|th)? ([A-Za-z]{3,9})\.?,? (\d{4})$/)) && monthIndex(m[2]) >= 0){
+    const date = realDate(+m[3], monthIndex(m[2]), +m[1]);
+    return date ? { kind: "full", date } : { kind: "none" };
+  }
+  if ((m = s.match(/^([A-Za-z]{3,9})\.?,? (\d{4})$/)) && monthIndex(m[1]) >= 0){
+    return { kind: "month", date: new Date(+m[2], monthIndex(m[1]), 1) };
+  }
+  return { kind: "none" };
+}
+
+const norm = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+const NAMED = { stalking: "Stalking", sex: "A sex offense", harassment: "Repeated acts of harassment" };
+
+export function runChecks(form, today = new Date()){
+  const out = [];
+  const add = (id, step, msg, incident) => out.push({ id, step, ...msg, ...(incident ? { incident } : {}) });
+  const reasons = new Set(form.reasons), acts = new Set(form.acts);
+  const incidents = form.incidents || [];
+  const nonfamilyLine = form.relGroup === "nonfamily" ? form.relLine : "";
+  const stalking = reasons.has("stalking") || acts.has("stalking") || nonfamilyLine === "stalking";
+  const harassmentOnly = reasons.size === 1 && reasons.has("harassment");
+  const dvOnly = reasons.size === 1 && reasons.has("dv");
+
+  // Filing Reason
+  if (harassmentOnly) add("harassmentOnly", "filing", M.harassmentOnly());
+
+  // Relationship
+  if (dvOnly && form.relGroup === "nonfamily") add("dvNotFamily", "relationship", M.dvNotFamily());
+  if (nonfamilyLine && reasons.size && !reasons.has(nonfamilyLine)){
+    add("mismatch", "relationship", M.mismatch(NAMED[nonfamilyLine], "Relationship", "Filing Reason"));
+  }
+
+  // Committed Acts: the same three choices appear on Filing Reason and are compared once both steps have answers.
+  if (reasons.size && acts.size){
+    for (const key of Object.keys(NAMED)){
+      if (reasons.has(key) && !acts.has(key)) add("mismatch", "acts", M.mismatch(NAMED[key], "Filing Reason", "Committed Acts"));
+      if (acts.has(key) && !reasons.has(key)) add("mismatch", "acts", M.mismatch(NAMED[key], "Committed Acts", "Filing Reason"));
+    }
+  }
+
+  // Incident Details: counts
+  if (stalking) add(incidents.length < 2 ? "stalkingFew" : "stalkingOk", "incidents", incidents.length < 2 ? M.stalkingFew(incidents.length) : M.stalkingOk(incidents.length));
+  else if (harassmentOnly && incidents.length === 1) add("harassmentOne", "incidents", M.harassmentOne());
+
+  // Incident Details: each incident's own fields
+  const parsed = incidents.map(inc => parseIncidentDate(inc.date));
+  incidents.forEach((inc, i) => {
+    const n = i + 1, d = parsed[i];
+    if (String(inc.date || "").trim()){
+      if (d.kind === "none") add("dateNotDate", "incidents", M.dateNotDate(n, String(inc.date).trim()), n);
+      else if (d.date > today) add("dateFuture", "incidents", M.dateFuture(n, String(inc.date).trim()), n);
+    }
+    const witnesses = inc.witnesses || [];
+    if (witnesses.length && !witnesses.some(w => w.self)) add("notWitness", "incidents", M.notWitness(n), n);
+  });
+
+  // Incident Details: two incidents that look like one, when the number of incidents matters
+  if (stalking || harassmentOnly){
+    for (let a = 0; a < incidents.length; a++) for (let b = a + 1; b < incidents.length; b++){
+      const sameDate = parsed[a].kind !== "none" && parsed[a].kind === parsed[b].kind && +parsed[a].date === +parsed[b].date;
+      const sameText = norm(incidents[a].date) && norm(incidents[a].date) === norm(incidents[b].date);
+      const samePlace = norm(incidents[a].place) && norm(incidents[a].place) === norm(incidents[b].place);
+      if ((sameDate || sameText) && samePlace) add("sameDatePlace", "incidents", M.sameDatePlace(a + 1, b + 1, stalking ? "stalking" : "harassment"), b + 1);
+    }
+  }
+  return out;
+}
