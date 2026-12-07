@@ -218,7 +218,7 @@ expect("no message runs past 70 words", samples.filter(([, t]) => words(t) > 70)
 
 const all = Object.entries(FORM_MESSAGES).map(([k, fn]) => [k, fn(1, "example", "example")]);
 expect("every message labelled Question asks one", all.filter(([, m]) => m.kind === "question" && !m.text.includes("?")).map(([k]) => k), []);
-expect("no message labelled Good to know or Looks complete asks a question", all.filter(([, m]) => (m.kind === "info" || m.kind === "ok") && m.text.includes("?")).map(([k]) => k), []);
+expect("no message labelled Good to know or Count met asks a question", all.filter(([, m]) => (m.kind === "info" || m.kind === "ok") && m.text.includes("?")).map(([k]) => k), []);
 const withEg = [...Object.entries(FORM_MESSAGES).map(([k, fn]) => [k, fn(1, "example", "example")]), ...Object.entries(FORM_HELP)].filter(([, m]) => m.example);
 expect("a message with a scenario also names a source", withEg.filter(([, m]) => !m.src.length).map(([k]) => k), []);
 expect("messages that carry a scenario so far (every page)", withEg.map(([k]) => k), ["stalkingFew", "harassmentOne", "notWitness", "notWitnessAny", "seeAttachment", "dateNotDate", "sameDatePlace", "protectedNotInRelief", "reliefNoProtected", "reliefHarassmentOnly", "reliefHearing", "harassmentOnly", "dvNotFamily", "dvAlsoNotFamily", "relNotReason", "noCharges", "reasonNotAct", "actNotReason", "dvNoActs", "dvActNotReason", "respondentId", "harassmentNoAddress", "noAddress", "respondentMinor", "twoPeople", "countyLive"]);

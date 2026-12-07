@@ -32,7 +32,7 @@ export const FORM_MESSAGES = {
     example: `The petition would say the acts were repeated and describe one. ${EACH_TIME}` }),
   harassmentOnly: () => ({ kind: "info", src: [src(5), ic(9, "(b)")],
     text: "Harassment is the only reason selected. Petitions based on harassment alone require notice to the Respondent and a hearing within 30 days before any relief may be granted.",
-    example: "If you need an order right away, this petition cannot give you one. No order can be issued until after the hearing, and the Respondent is told about the petition first." }),
+    example: "A petition based on harassment alone cannot result in an immediate order. If you need protection right away, no order can be issued until after the hearing, and the Respondent is told about the petition first." }),
   dvNotFamily: () => ({ kind: "gap", src: [src(2, 7)],
     text: "Domestic or family violence is the only reason selected, and the relationship chosen is “not a family or household member.” Domestic or family violence means acts by a family or household member.",
     example: "Not fitting the definition of family or household member is a common reason an immediate order is denied. Stalking, sex offenses and harassment are subject to a protection order whether or not committed by a household member." }),
@@ -65,13 +65,13 @@ export const FORM_MESSAGES = {
   notWitness: (i) => ({ kind: "question", src: [FORM, src(8, 9)],
     text: `Your name is not on the witness list for incident ${i}. The form asks for your own name if you were present. Were you there?`,
     example: "A petition based on information from other people, and not on what you personally observed, must have affidavits attached from the people with personal knowledge. They also testify if a hearing is set." }),
-  dateNotDate: (i, p) => ({ kind: "gap", src: [FORM, src(7)],
-    text: `Incident ${i} gives the date as “${p}.” The form asks for a month and year or a full date, and the date can be approximate.`,
+  dateNotDate: (i, p) => ({ kind: "question", src: [FORM, src(7)],
+    text: `Incident ${i} gives the date as “${p}.” The form asks for a month and year or a full date, and the date can be approximate. Is this as exact as you can be?`,
     example: "If you do not remember the day, the form takes a month and year. Allegations that lack a clear description of the time, place or acts are a common reason an immediate order is denied." }),
   dateFuture: (i, p) => ({ kind: "question", src: [], text: `Incident ${i} has a date that has not happened yet (${p}). Is the date right?` }),
   respondentId: () => ({ kind: "info", src: [src(1, 8)],
     text: "No date of birth or Social Security number is entered for the Respondent. Without one, the order cannot go into the national Protection Order Registry. It is still in Indiana’s registry and valid in every state.",
-    example: "If you call the police about the Respondent while in another state, officers there may not be able to look up the order. The court’s instructions recommend always carrying a copy, especially outside Indiana." }),
+    example: "Officers in every state can check the national registry. If you call the police about the Respondent outside Indiana, the order would not be in it. The court’s instructions recommend carrying a copy." }),
   harassmentNoAddress: () => ({ kind: "info", src: [src(5, 8)],
     text: "Harassment is the only reason selected, and no address is entered for the Respondent. A correct, current address helps the Respondent be served with the court’s papers.",
     example: "A petition based on harassment alone needs a hearing before any order can be issued. Without service on the Respondent, there will not be a hearing." }),
@@ -114,7 +114,7 @@ export const FORM_HELP = {
     example: "If no one was ever charged with a crime, stalking or a sex offense can still be given as a reason for filing." }
 };
 
-export const KIND_LABEL = { gap: "Possible gap", question: "Question", info: "Good to know", ok: "Looks complete" };
+export const KIND_LABEL = { gap: "Possible gap", question: "Question", info: "Good to know", ok: "Count met" };
 
 /* The same phrases the reviewer panel on the petitioner page tests for. */
 export const ADVICE_PHRASES = /\b(you should|you need to|you must|we recommend|i recommend|you ought to)\b/i;

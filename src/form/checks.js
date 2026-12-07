@@ -144,7 +144,7 @@ export function runChecks(form, today = new Date()){
     }
   }
 
-  // Incident Details: counts. "Looks complete" is left out while a question asks whether two entries are one event.
+  // Incident Details: counts. "Count met" is left out while a question asks whether two entries are one event.
   if (stalking){
     if (incidents.length < 2) add("stalkingFew", "incidents", M.stalkingFew(incidents.length));
     else if (!dupes.length) add("stalkingOk", "incidents", M.stalkingOk(incidents.length));
