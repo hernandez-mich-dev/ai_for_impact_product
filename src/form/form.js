@@ -198,6 +198,8 @@ function formErrors(id){
     if (!state.reasons.size) e.push("Check at least one reason you are filing this Petition.");
   } else if (id === "relationship"){
     if (!state.relGroup || !state.relLine) e.push("Check the line which best applies.");
+    // As on the court's form: a line that ends "The Respondent is my ___" needs the blank filled in.
+    else if (state.relLine in state.relText && !state.relText[state.relLine].trim()) e.push("Fill in the blank on the line you checked.");
   } else if (id === "acts"){
     if (!state.acts.size) e.push("Check at least one act.");
   } else if (id === "respondent"){

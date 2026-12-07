@@ -132,7 +132,7 @@ expect("no message runs past 70 words", samples.filter(([, t]) => words(t) > 70)
 
 const withEg = [...Object.entries(FORM_MESSAGES).map(([k, fn]) => [k, fn(1, "example", "example")]), ...Object.entries(FORM_HELP)].filter(([, m]) => m.example);
 expect("a message with a scenario also names a source", withEg.filter(([, m]) => !m.src.length).map(([k]) => k), []);
-expect("messages that carry a scenario so far (Filing Reason and Respondent)", withEg.map(([k]) => k), ["harassmentOnly", "respondentId", "harassmentNoAddress", "noAddress", "respondentMinor", "twoPeople", "countyLive"]);
+expect("messages that carry a scenario so far (Filing Reason, Respondent, Relationship)", withEg.map(([k]) => k), ["harassmentOnly", "dvNotFamily", "respondentId", "harassmentNoAddress", "noAddress", "respondentMinor", "twoPeople", "countyLive"]);
 
 console.log(failed ? `\n${failed} failed` : "\nall passed");
 process.exit(failed ? 1 : 0);
