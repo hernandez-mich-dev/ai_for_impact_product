@@ -67,8 +67,13 @@ export const FORM_MESSAGES = {
   twoPeople: (word) => ({ kind: "question", src: [src(4), ic(2, "(d)")],
     text: `The Respondent’s name includes “${word}.” Is it more than one person? There can be only one Respondent per case.`,
     example: "To ask for protection from two people, two petitions are filed, one for each." }),
-  protectedNotInRelief: (names, many) => ({ kind: "question", src: [], text: `${names} ${many ? "are" : "is"} marked “Needs Protected” on the Household Members step, but the relief item that names family or household members is not checked. Do both answers say what you mean?` }),
-  reliefNoProtected: () => ({ kind: "question", src: [], text: "The relief item for family or household members is checked, but no one on the Household Members step is marked “Needs Protected,” so the item lists no names. Do both answers say what you mean?" }),
+  // Relief. PO-0102 p. 4: the judge decides who is protected from the names listed. p. 9, step g: people not listed are not protected.
+  protectedNotInRelief: (names, many) => ({ kind: "question", src: [src(4, 9)],
+    text: `${names} ${many === true ? "are" : "is"} marked “Needs Protected” on the Household Members step, but the relief item that names family or household members is not checked. People not named there are not protected by the order. Do both answers say what you mean?`,
+    example: "If the order is granted as filled in, you would be the only person it protects." }),
+  reliefNoProtected: () => ({ kind: "question", src: [src(4, 9)],
+    text: "The relief item for family or household members is checked, but no one on the Household Members step is marked “Needs Protected,” so the item lists no names. People not named there are not protected by the order. Do both answers say what you mean?",
+    example: "If the order is granted as filled in, you would be the only person it protects, because no family or household member is named." }),
   sameDatePlace: (a, b, basis) => ({ kind: "question", src: [src(basis === "stalking" ? 3 : 2, ...(basis === "stalking" ? [] : [3]))], text: `Incidents ${a} and ${b} have the same date and place. ${basis === "stalking" ? STALKING_RULE : HARASSMENT_RULE} Did these happen at different times?` })
 };
 
