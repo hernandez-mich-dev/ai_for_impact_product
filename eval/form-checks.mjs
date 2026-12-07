@@ -105,7 +105,7 @@ const three = runChecks(form({ household: [kid, { name: "Sam Avery", protected: 
 expect("three names are joined in a sentence", [three.startsWith("Riley Avery, Sam Avery and Lee Avery are marked")], [true]);
 
 // Wording: no advice phrases in any message
-const whole = (m) => m.text;
+const whole = (m) => [m.text, m.example || ""].join(" "); // our own words; a quote is the source's
 const samples = [...Object.entries(FORM_MESSAGES).map(([k, fn]) => [k, whole(fn(1, "example", "example"))]), ...Object.entries(FORM_HELP).map(([k, h]) => [k, h.text])];
 const advice = samples.filter(([, text]) => ADVICE_PHRASES.test(text)).map(([k]) => k);
 expect(`advice test on ${samples.length} messages`, advice, []);
@@ -115,6 +115,9 @@ expect("only the plain consistency messages have no source", noSource, ["mismatc
 expect("every help line names a source", Object.entries(FORM_HELP).filter(([, h]) => !h.src.length).map(([k]) => k), []);
 const words = (t) => t.trim().split(/\s+/).length;
 expect("no message runs past 60 words", samples.filter(([, t]) => words(t) > 60).map(([k, t]) => `${k} (${words(t)})`), []);
+
+const quoted = Object.entries(FORM_MESSAGES).map(([k, fn]) => [k, fn(1, "example", "example")]).filter(([, m]) => m.quote);
+expect("a quoted message also names a source and gives an example", quoted.filter(([, m]) => !m.src.length || !m.example).map(([k]) => k), []);
 
 console.log(failed ? `\n${failed} failed` : "\nall passed");
 process.exit(failed ? 1 : 0);

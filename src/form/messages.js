@@ -4,7 +4,8 @@
    incident description.
 
    Each message names what the form holds, then relays what the court
-   has published. None says what to write or predicts an outcome.
+   has published. Where it helps, a message carries the source's exact
+   words (quote) and what they mean in one made-up example (example). None says what to write or predicts an outcome.
    Status: drafted Dec 7, 2026. Not yet reviewed against the court's
    Legal Information vs. Legal Advice guide.
    ================================================================ */
@@ -20,7 +21,10 @@ export const FORM_MESSAGES = {
   stalkingFew: (n) => ({ kind: "gap", src: [src(3)], text: `Stalking is selected. ${STALKING_RULE} This petition lists ${n === 0 ? "none yet." : "one. Is there another incident you have not listed?"}` }),
   stalkingOk: (n) => ({ kind: "ok", src: [src(3)], text: `Stalking is selected. ${STALKING_RULE} This petition lists ${n}.` }),
   harassmentOne: () => ({ kind: "question", src: [src(2, 3)], text: `Repeated acts of harassment is the only reason selected for this petition, and it lists one incident. ${HARASSMENT_RULE} Is there another incident you have not listed?` }),
-  harassmentOnly: () => ({ kind: "info", src: [src(5), ic(9, "(b)")], text: "Harassment is the only reason selected. A petition based on harassment alone cannot get an immediate order for protection: a judge can issue one only after a court hearing, held within 30 days of filing. The Respondent is told about the petition before that hearing." }),
+  harassmentOnly: () => ({ kind: "info", src: [src(5), ic(9, "(b)")],
+    text: "Harassment is the only reason selected.",
+    quote: { by: "The court’s instructions say", words: "Petitions based on harassment alone require notice to Respondent and a hearing within thirty (30) days before ANY relief may be granted." },
+    example: "A petition filed on March 1 gets a hearing by March 31. Until that hearing, no order for protection can be issued, and the Respondent is told about the petition first." }),
   dvNotFamily: () => ({ kind: "gap", src: [src(2, 7)], text: "Domestic or family violence is the only reason selected for this petition, and the relationship chosen is “not a family or household member.” The court’s instructions say domestic or family violence means acts by a family or household member." }),
   mismatch: (what, hasStep, lacksStep) => ({ kind: "question", src: [], text: `${what} is selected on the ${hasStep} step but not on the ${lacksStep} step. Do both answers say what you mean?` }),
   notWitness: (i) => ({ kind: "question", src: [FORM, src(8, 9)], text: `Your name is not on the witness list for incident ${i}. The form asks you to add your own name if you were present. If you were not there, the court’s instructions say an account from another person needs that person’s sworn affidavit, and that person must attend any hearing.` }),
