@@ -106,6 +106,8 @@ const RELIEF = [
     ["wireless", "Order a wireless service provider to transfer to me the right to continued use of, and financial responsibility for, telephone number(s) used by me or by a minor child in my custody. (Limit 10)"]
   ] }
 ];
+// The items under the two headings that call for a hearing (every group after the first)
+const HEARING_RELIEF = new Set(RELIEF.slice(1).flatMap(g => g.items.map(([v]) => v)));
 const HOUSEHOLD_MAX = 9; // the court's form hides "Add Person" once nine people are listed
 
 /* ---------------------------------------------------------------- state */
@@ -187,6 +189,9 @@ const PAGE_EXAMPLES = {
   relief: [
     ["unnamed", "Protected person not named", () => base(s => { s.relief.delete("family"); })],
     ["nobody", "Family item, no one marked", () => base(s => { s.household[0].protected = false; })],
+    ["harassment", "Harassment only", harassmentBase],
+    ["hearing", "Items that need a hearing", () => base(s => { s.relief.add("evict"); s.relief.add("firearm"); })],
+    ["resp", "Respondent marked as protected", () => base(s => { s.household.push({ last: s.respondent.last, first: s.respondent.first, dob: "", age: "38", protected: true }); })],
     CLEAN
   ]
 };
@@ -226,7 +231,7 @@ function checks(){
     household: state.household.map(h => ({ name: personName(h), protected: h.protected })),
     petitioner: PETITIONER,
     respondent: { name: `${r.first} ${r.last}`.trim(), middle: r.middle, dob: r.dob, ssn: r.ssn, address: r.address },
-    relief: [...state.relief]
+    relief: [...state.relief], hearingRelief: [...state.relief].filter(v => HEARING_RELIEF.has(v))
   });
 }
 

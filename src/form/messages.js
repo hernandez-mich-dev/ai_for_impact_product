@@ -13,7 +13,7 @@
 const PO0102 = "https://www.in.gov/courts/iocs/files/center-bb-po-form-po-0102.pdf";
 const src = (...pages) => ({ label: `Court instructions for the petition (OJA-PO-0102, rev. 05/25), p. ${pages.join(", ")}`, url: PO0102 });
 const PO0100 = "https://www.in.gov/courts/iocs/files/center-bb-po-form-po-0100.pdf";
-const pet = (...paras) => ({ label: `The petition form (OJA-PO-0100, rev. 07/2026), paragraphs ${paras.join(" and ")}`, url: PO0100 });
+const pet = (where) => ({ label: `The petition form (OJA-PO-0100, rev. 07/2026), ${where}`, url: PO0100 });
 const lower = (s) => String(s).replace(/^./, (c) => c.toLowerCase());
 const FORM = { label: "The form's own instruction on this step", url: null };
 const ic = (section, sub = "") => ({ label: `Indiana Code 34-26-5-${section}${sub}`, url: `https://iga.in.gov/laws/2025/ic/titles/34#34-26-5-${section}` });
@@ -36,10 +36,10 @@ export const FORM_MESSAGES = {
     example: "The other reasons selected do not depend on the relationship. The domestic or family violence reason does, so it may not apply to this Respondent." }),
   mismatch: (what, hasStep, lacksStep) => ({ kind: "question", src: [], text: `${what} is selected on the ${hasStep} step but not on the ${lacksStep} step. Do both answers say what you mean?` }),
   // Committed Acts. Paragraph 1 of the petition is the Filing Reason step and paragraph 7 is this one.
-  reasonNotAct: (what) => ({ kind: "question", src: [pet(1, 7)],
+  reasonNotAct: (what) => ({ kind: "question", src: [pet("paragraphs 1 and 7")],
     text: `${what} is selected on the Filing Reason step but not on the Committed Acts step. Do both answers say what you mean?`,
     example: `The petition would give ${lower(what)} as a reason for filing without saying the Respondent committed it.` }),
-  actNotReason: (what) => ({ kind: "question", src: [pet(1, 7)],
+  actNotReason: (what) => ({ kind: "question", src: [pet("paragraphs 1 and 7")],
     text: `${what} is selected on the Committed Acts step but not on the Filing Reason step. Do both answers say what you mean?`,
     example: `The petition would say the Respondent committed ${lower(what)} without giving it as a reason for filing.` }),
   dvNoActs: () => ({ kind: "question", src: [src(2)],
@@ -68,6 +68,13 @@ export const FORM_MESSAGES = {
     text: `The Respondent’s name includes “${word}.” Is it more than one person? There can be only one Respondent per case.`,
     example: "To ask for protection from two people, two petitions are filed, one for each." }),
   // Relief. PO-0102 p. 4: the judge decides who is protected from the names listed. p. 9, step g: people not listed are not protected.
+  reliefHarassmentOnly: () => ({ kind: "info", src: [pet("paragraph 9"), src(5), ic(9, "(b)")],
+    text: "Harassment is the only reason selected. For a petition based on harassment alone, relief on this step may be granted only after notice to the Respondent and a hearing held within 30 days.",
+    example: "The headings on this step that say relief may be granted immediately would not apply to this petition as filled in. Any order would come after the hearing." }),
+  reliefHearing: (n) => ({ kind: "info", src: [pet("closing statements"), src(5, 6)],
+    text: `${n} of the items checked ${n === 1 ? "is" : "are"} under a heading that calls for a hearing within 30 days.`,
+    example: "If a hearing is set and you do not appear, the court may terminate the Ex Parte Order or dismiss the case." }),
+  protectedIsRespondent: (name) => ({ kind: "question", src: [], text: `${name} is marked “Needs Protected” on the Household Members step and is also the name entered for the Respondent. Is the name right?` }),
   protectedNotInRelief: (names, many) => ({ kind: "question", src: [src(4, 9)],
     text: `${names} ${many === true ? "are" : "is"} marked “Needs Protected” on the Household Members step, but the relief item that names family or household members is not checked. People not named there are not protected by the order. Do both answers say what you mean?`,
     example: "If the order is granted as filled in, you would be the only person it protects." }),

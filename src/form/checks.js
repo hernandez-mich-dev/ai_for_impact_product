@@ -14,6 +14,7 @@ import { FORM_MESSAGES as M } from "./messages.js";
      petitioner: string,                                       the filer's name, from the account
      respondent: { name, middle, dob, ssn, address },          Respondent
      relief:   [string]      Relief; "family" is the item that names family or household members
+     hearingRelief: [string] the checked relief items that sit under a heading calling for a hearing
    }
    Each result: { id, step, kind, text, src, incident? }
    ================================================================ */
@@ -144,12 +145,19 @@ export function runChecks(form, today = new Date()){
   // Relief: the item that names family or household members, against who is marked on Household Members
   const relief = new Set(form.relief || []);
   if (relief.size){
+    // What the headings say about hearings. Harassment alone changes all of them, so it takes the place of the count.
+    const hearing = (form.hearingRelief || []).length;
+    if (harassmentOnly) add("reliefHarassmentOnly", "relief", M.reliefHarassmentOnly());
+    else if (hearing) add("reliefHearing", "relief", M.reliefHearing(hearing));
     const names = (form.household || []).filter(h => h.protected).map(h => h.name);
     if (names.length && !relief.has("family")){
       const list = names.length > 2 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names.join(" and ");
       add("protectedNotInRelief", "relief", M.protectedNotInRelief(list, names.length > 1));
     }
     if (!names.length && relief.has("family")) add("reliefNoProtected", "relief", M.reliefNoProtected());
+    // A person marked for protection who has the Respondent's name
+    const asRespondent = has(resp.name) && names.find(n => norm(n) === norm(resp.name));
+    if (asRespondent) add("protectedIsRespondent", "relief", M.protectedIsRespondent(asRespondent));
   }
   return out;
 }

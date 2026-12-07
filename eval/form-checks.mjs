@@ -144,6 +144,27 @@ expect("family relief item checked, nobody marked Needs Protected",
   ids(form({ household: [{ name: "Riley Avery", protected: false }], relief: ["family"] })), ["reliefNoProtected"]);
 expect("no comparison before Relief is answered",
   ids(form({ household: [kid] })), []);
+const reliefOnly = (o) => runChecks(form(o), TODAY).filter(r => r.step === "relief").map(r => r.id);
+expect("harassment alone, relief answered",
+  reliefOnly({ reasons: ["harassment"], relief: ["self", "evict"], hearingRelief: ["evict"] }), ["reliefHarassmentOnly"]);
+expect("harassment alone, Relief not answered yet",
+  reliefOnly({ reasons: ["harassment"] }), []);
+expect("harassment with another reason is not harassment alone",
+  reliefOnly({ reasons: ["harassment", "stalking"], relief: ["self"] }), []);
+expect("items under a hearing heading",
+  reliefOnly({ reasons: ["stalking"], relief: ["self", "evict", "firearm"], hearingRelief: ["evict", "firearm"] }), ["reliefHearing"]);
+expect("no items under a hearing heading",
+  reliefOnly({ reasons: ["stalking"], relief: ["self", "contact"], hearingRelief: [] }), []);
+const hearingText = (ids) => runChecks(form({ reasons: ["stalking"], relief: ["self", ...ids], hearingRelief: ids }), TODAY).find(r => r.id === "reliefHearing").text;
+expect("one item is singular", [hearingText(["evict"])], ["1 of the items checked is under a heading that calls for a hearing within 30 days."]);
+expect("two items are plural", [hearingText(["evict", "firearm"]).startsWith("2 of the items checked are under")], [true]);
+const respKid = { name: "Morgan Hale", protected: true };
+expect("a protected household member with the Respondent's name",
+  reliefOnly({ household: [kid, respKid], respondent: { name: "morgan  hale", dob: "03/14/1988", address: "Fort Wayne, IN" }, relief: ["self", "family"] }), ["protectedIsRespondent"]);
+expect("the same name, not marked Needs Protected",
+  reliefOnly({ household: [kid, { ...respKid, protected: false }], respondent: { name: "Morgan Hale", dob: "03/14/1988", address: "Fort Wayne, IN" }, relief: ["self", "family"] }), []);
+expect("a different name",
+  reliefOnly({ household: [kid], respondent: { name: "Morgan Hale", dob: "03/14/1988", address: "Fort Wayne, IN" }, relief: ["self", "family"] }), []);
 const three = runChecks(form({ household: [kid, { name: "Sam Avery", protected: true }, { name: "Lee Avery", protected: true }], relief: ["self"] }), TODAY)[0].text;
 const threeMsg = runChecks(form({ household: [kid, { name: "Sam Avery", protected: true }, { name: "Lee Avery", protected: true }], relief: ["self"] }), TODAY)[0];
 expect("three names stay within 70 words", [`${threeMsg.text} ${threeMsg.example}`.trim().split(/\s+/).length <= 70], [true]);
@@ -155,7 +176,7 @@ const samples = [...Object.entries(FORM_MESSAGES).map(([k, fn]) => [k, whole(fn(
 const advice = samples.filter(([, text]) => ADVICE_PHRASES.test(text)).map(([k]) => k);
 expect(`advice test on ${samples.length} messages`, advice, []);
 const noSource = Object.entries(FORM_MESSAGES).filter(([k, fn]) => !fn(1, "example", "example").src.length).map(([k]) => k);
-expect("only the plain consistency messages have no source", noSource, ["mismatch", "dateFuture", "sameName"]);
+expect("only the plain consistency messages have no source", noSource, ["mismatch", "dateFuture", "sameName", "protectedIsRespondent"]);
 
 expect("every help line names a source", Object.entries(FORM_HELP).filter(([, h]) => !h.src.length).map(([k]) => k), []);
 const words = (t) => t.trim().split(/\s+/).length;
@@ -166,7 +187,7 @@ expect("every message labelled Question asks one", all.filter(([, m]) => m.kind 
 expect("no message labelled Good to know or Looks complete asks a question", all.filter(([, m]) => (m.kind === "info" || m.kind === "ok") && m.text.includes("?")).map(([k]) => k), []);
 const withEg = [...Object.entries(FORM_MESSAGES).map(([k, fn]) => [k, fn(1, "example", "example")]), ...Object.entries(FORM_HELP)].filter(([, m]) => m.example);
 expect("a message with a scenario also names a source", withEg.filter(([, m]) => !m.src.length).map(([k]) => k), []);
-expect("messages that carry a scenario so far (every page but Incident Details)", withEg.map(([k]) => k), ["protectedNotInRelief", "reliefNoProtected", "harassmentOnly", "dvNotFamily", "dvAlsoNotFamily", "reasonNotAct", "actNotReason", "dvNoActs", "dvActNotReason", "respondentId", "harassmentNoAddress", "noAddress", "respondentMinor", "twoPeople", "countyLive"]);
+expect("messages that carry a scenario so far (every page but Incident Details)", withEg.map(([k]) => k), ["protectedNotInRelief", "reliefNoProtected", "reliefHarassmentOnly", "reliefHearing", "harassmentOnly", "dvNotFamily", "dvAlsoNotFamily", "reasonNotAct", "actNotReason", "dvNoActs", "dvActNotReason", "respondentId", "harassmentNoAddress", "noAddress", "respondentMinor", "twoPeople", "countyLive"]);
 
 console.log(failed ? `\n${failed} failed` : "\nall passed");
 process.exit(failed ? 1 : 0);
