@@ -17,7 +17,9 @@ import { FORM_MESSAGES as M } from "./messages.js";
      relief:   [string]      Relief; "family" is the item that names family or household members
      hearingRelief: [string] the checked relief items that sit under a heading calling for a hearing
    }
-   Each result: { id, step, kind, text, src, incident? }
+   Each result: { id, step, kind, text, src, example?, incident?, also? }
+   also: "filing" marks a message that compares a later step with Filing Reason, so the page can
+   show it on Filing Reason as well.
    ================================================================ */
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 const monthIndex = (word) => MONTHS.indexOf(word.toLowerCase().slice(0, 3));
@@ -65,6 +67,8 @@ const NAMED = { stalking: "Stalking", sex: "A sex offense", harassment: "Repeate
 export function runChecks(form, today = new Date()){
   const out = [];
   const add = (id, step, msg, incident) => out.push({ id, step, ...msg, ...(incident ? { incident } : {}) });
+  // The same message, also shown on Filing Reason: the other half of the pair of answers it compares
+  const addBoth = (id, step, msg) => out.push({ id, step, ...msg, also: "filing" });
   const reasons = new Set(form.reasons), acts = new Set(form.acts);
   const incidents = form.incidents || [];
   const nonfamilyLine = form.relGroup === "nonfamily" ? form.relLine : "";
@@ -95,28 +99,28 @@ export function runChecks(form, today = new Date()){
 
   // Relationship
   const dvNotFamily = dvOnly && form.relGroup === "nonfamily";
-  if (dvNotFamily) add("dvNotFamily", "relationship", M.dvNotFamily());
-  else if (reasons.has("dv") && form.relGroup === "nonfamily") add("dvAlsoNotFamily", "relationship", M.dvAlsoNotFamily());
+  if (dvNotFamily) addBoth("dvNotFamily", "relationship", M.dvNotFamily());
+  else if (reasons.has("dv") && form.relGroup === "nonfamily") addBoth("dvAlsoNotFamily", "relationship", M.dvAlsoNotFamily());
   // The line under "not a family or household member" against Filing Reason. Left out when the message
   // above already covers the same two answers, so one pair of answers gets one message.
   if (!dvNotFamily && nonfamilyLine && reasons.size && !reasons.has(nonfamilyLine)){
-    add("mismatch", "relationship", M.mismatch(NAMED[nonfamilyLine], "Relationship", "Filing Reason"));
+    addBoth("relNotReason", "relationship", M.relNotReason(NAMED[nonfamilyLine]));
   }
 
   // Committed Acts: compared with Filing Reason once both steps have answers.
   if (reasons.size && acts.size){
     for (const key of Object.keys(NAMED)){
-      if (reasons.has(key) && !acts.has(key)) add("reasonNotAct", "acts", M.reasonNotAct(NAMED[key]));
-      if (acts.has(key) && !reasons.has(key)) add("actNotReason", "acts", M.actNotReason(NAMED[key]));
+      if (reasons.has(key) && !acts.has(key)) addBoth("reasonNotAct", "acts", M.reasonNotAct(NAMED[key]));
+      if (acts.has(key) && !reasons.has(key)) addBoth("actNotReason", "acts", M.actNotReason(NAMED[key]));
     }
     // Domestic or family violence has no box of its own here. It is compared through its six acts.
     const dvActs = Object.keys(DV_ACTS).filter(k => acts.has(k)).map(k => DV_ACTS[k]);
-    if (reasons.has("dv") && !dvActs.length) add("dvNoActs", "acts", M.dvNoActs());
+    if (reasons.has("dv") && !dvActs.length) addBoth("dvNoActs", "acts", M.dvNoActs());
     // The reverse is asked only when the relationship is family or household: a stalking petition
     // against someone else can fairly check "placed me in fear of physical harm".
     if (!reasons.has("dv") && form.relGroup === "family" && dvActs.length){
-      const subject = dvActs.length > 2 ? `${dvActs.length} of the boxes checked here` : dvActs.join(" and ");
-      add("dvActNotReason", "acts", M.dvActNotReason(subject.replace(/^./, c => c.toUpperCase()), dvActs.length > 1));
+      const subject = dvActs.length > 2 ? `${dvActs.length} of the boxes checked on the Committed Acts step` : dvActs.join(" and ");
+      addBoth("dvActNotReason", "acts", M.dvActNotReason(subject.replace(/^./, c => c.toUpperCase()), dvActs.length > 1));
     }
   }
 

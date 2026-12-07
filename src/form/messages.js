@@ -40,7 +40,10 @@ export const FORM_MESSAGES = {
   dvAlsoNotFamily: () => ({ kind: "question", src: [src(2)],
     text: "Domestic or family violence is one of the reasons selected, and the relationship chosen is “not a family or household member.” Domestic or family violence means acts by a family or household member. Do both answers say what you mean?",
     example: "The other reasons selected do not depend on the relationship. The domestic or family violence reason does, so it may not apply to this Respondent." }),
-  mismatch: (what, hasStep, lacksStep) => ({ kind: "question", src: [], text: `${what} is selected on the ${hasStep} step but not on the ${lacksStep} step. Do both answers say what you mean?` }),
+  // Relationship against Filing Reason. Paragraph 2 of the petition is the Relationship step.
+  relNotReason: (what) => ({ kind: "question", src: [pet("paragraphs 1 and 2")],
+    text: `${what} is selected on the Relationship step but not on the Filing Reason step. Do both answers say what you mean?`,
+    example: `The petition would say the Respondent committed ${lower(what)} without giving it as a reason for filing.` }),
   // Committed Acts. Paragraph 1 of the petition is the Filing Reason step and paragraph 7 is this one.
   reasonNotAct: (what) => ({ kind: "question", src: [pet("paragraphs 1 and 7")],
     text: `${what} is selected on the Filing Reason step but not on the Committed Acts step. Do both answers say what you mean?`,
@@ -49,7 +52,7 @@ export const FORM_MESSAGES = {
     text: `${what} is selected on the Committed Acts step but not on the Filing Reason step. Do both answers say what you mean?`,
     example: `The petition would say the Respondent committed ${lower(what)} without giving it as a reason for filing.` }),
   dvNoActs: () => ({ kind: "question", src: [src(2)],
-    text: "Domestic or family violence is selected on the Filing Reason step, but none of the acts listed under it is checked here. Do both answers say what you mean?",
+    text: "Domestic or family violence is selected on the Filing Reason step, but none of the acts listed under it is checked on the Committed Acts step. Do both answers say what you mean?",
     example: "The petition would give domestic or family violence as a reason without checking any of the acts that the court’s instructions list under it: physical harm, fear of physical harm, forced sexual activity, or animal cruelty." }),
   dvActNotReason: (subject, plural) => ({ kind: "question", src: [src(2)],
     text: `${subject} ${plural === true ? "are among" : "is one of"} the acts the court’s instructions list under domestic or family violence, which is not selected on the Filing Reason step. Do both answers say what you mean?`,
@@ -89,7 +92,7 @@ export const FORM_MESSAGES = {
     example: "The headings on this step that say relief may be granted immediately would not apply to this petition as filled in. Any order would come after the hearing." }),
   reliefHearing: (n) => ({ kind: "info", src: [pet("closing statements"), src(5, 6)],
     text: `${n} of the items checked ${n === 1 ? "is" : "are"} under a heading that calls for a hearing within 30 days.`,
-    example: "If a hearing is set and you do not appear, the court may terminate the Ex Parte Order or dismiss the case." }),
+    example: "If a hearing is set and you do not appear, the court may end the immediate order or dismiss the case." }),
   protectedIsRespondent: (name) => ({ kind: "question", src: [], text: `${name} is marked “Needs Protected” on the Household Members step and is also the name entered for the Respondent. Is the name right?` }),
   protectedNotInRelief: (names, many) => ({ kind: "question", src: [src(4, 9)],
     text: `${names} ${many === true ? "are" : "is"} marked “Needs Protected” on the Household Members step, but the relief item that names family or household members is not checked. People not named there are not protected by the order. Do both answers say what you mean?`,
@@ -106,7 +109,10 @@ export const FORM_MESSAGES = {
 export const FORM_HELP = {
   countyLive: { src: [ic(4, "(b), (c)"), src(8)],
     text: "The county where you live includes one where you are living temporarily. There is no minimum residency requirement to file.",
-    example: "If you left home and are staying with family or at a shelter in another county, that county counts for “I live in this county.”" }
+    example: "If you left home and are staying with family or at a shelter in another county, that county counts for “I live in this county.”" },
+  noCharges: { src: [src(4)],
+    text: "A petition based on stalking or a sex offense does not need criminal charges to have been filed.",
+    example: "If the police were never called, or no one was charged, stalking or a sex offense can still be given as a reason for filing." }
 };
 
 export const KIND_LABEL = { gap: "Possible gap", question: "Question", info: "Good to know", ok: "Looks complete" };

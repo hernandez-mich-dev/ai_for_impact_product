@@ -153,6 +153,7 @@ const CLEAN = ["clean", "Nothing to flag", base];
 const PAGE_EXAMPLES = {
   filing: [
     ["harassment", "Harassment only", harassmentBase],
+    ["later", "Disagrees with a later step", () => base(s => { s.acts = new Set(["fear"]); })],
     CLEAN
   ],
   respondent: [
@@ -258,6 +259,7 @@ function renderFiling(){
     ${helpNote(FORM_HELP.countyLive)}
     <p class="q" id="q-r">I am filing this Petition for myself because <em>(Check those which apply):*</em></p>
     <div class="opts" role="group" aria-labelledby="q-r">${optList("reasons", "checkbox", REASONS, v => state.reasons.has(v))}</div>
+    ${helpNote(FORM_HELP.noCharges)}
     <p class="alert warn only-off">If the Petition is based on repeated acts of harassment only, it would be helpful to provide an address for the Respondent. The Court is required to hold a hearing and send notice to the Respondent when the petition is based on harassment alone.</p>`;
 }
 function relLines(group, items){
@@ -389,7 +391,11 @@ function renderChecksPanel(){
     list = groups.length ? groups.map(([s, l]) => `<h5>${esc(STEP_NAME[s])}</h5>${flagList(l)}`).join("") : `<p class="none">Nothing to show for these answers.</p>`;
   } else {
     const here = all.filter(m => m.step === step);
-    list = here.length ? flagList(here) : `<p class="none">Nothing to show for this step.</p>`;
+    // Messages that compare a later step with this one are shown here too, under the name of that step.
+    const echoed = formSteps.map(s => [s, all.filter(m => m.also === step && m.step === s)]).filter(([, l]) => l.length);
+    list = here.length || echoed.length
+      ? `${here.length ? flagList(here) : ""}${echoed.map(([s, l]) => `<h5>Also shown on ${esc(STEP_NAME[s])}</h5>${flagList(l)}`).join("")}`
+      : `<p class="none">Nothing to show for this step.</p>`;
   }
   pc.innerHTML = `${head}<div class="pc-body">${sub}${list}</div>`;
 }
@@ -397,7 +403,7 @@ function renderStepList(){
   const all = checksOn ? checks() : [];
   $("stepList").innerHTML = STEPS.map(([id, name, mode]) => {
     if (mode !== "live") return `<li class="${mode}"><span class="row">${esc(name)}<small>same in both</small></span></li>`;
-    const n = all.filter(m => m.step === id && m.kind !== "ok").length;
+    const n = all.filter(m => (m.step === id || m.also === id) && m.kind !== "ok").length;
     const done = !formErrors(id).length;
     return `<li class="${id === step ? "active" : done ? "complete" : ""}"><button type="button" data-step="${id}" ${id === step ? 'aria-current="step"' : ""}>${esc(name)}${
       n ? `<span class="badge" aria-label="${n} from Petition Check">${n}</span>` : done ? `<span class="mark" aria-label="complete">✔</span>` : ""}</button></li>`;
