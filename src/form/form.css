@@ -1,117 +1,187 @@
-/* Form demo page. Builds on the shared tokens in ../styles.css. */
-:root{ --alert:#9B1C1C; --alert-bg:#FBE4E4; }
-@media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]){ --alert:#F5A3A3; --alert-bg:#3A1D1D; }
+/* ================================================================
+   Form demo page. Self-contained: it does not use the shared
+   ../styles.css, because this page follows the look of Indiana's
+   Protection Order E-filing Service (colours, fonts and layout read
+   from the court site's public stylesheets on Dec 7, 2026).
+   It does not use the court's logo, name mark or stylesheet, and the
+   demo strip at the top stays on screen at all times.
+   The court's site has a light theme only, so this page does too.
+   ================================================================ */
+:root{
+  --ct-teal:#1d5e72; --ct-navy:#133c49; --ct-link:#2c91ad; --ct-ink:#333; --ct-line:#ccc; --ct-hair:#eee;
+  --ct-done:#E8F0F2; --ct-sub:#e4ecef; --ct-footer:#f3ebe0;
+  --info-bg:#d9edf7; --info-bd:#bce8f1; --info:#31708f;
+  --warn-bg:#fcf8e3; --warn-bd:#faebcc; --warn:#8a6d3b;
+  --dang-bg:#f2dede; --dang-bd:#ebccd1; --dang:#a94442;
+  --succ-bg:#dff0d8; --succ-bd:#d6e9c6; --succ:#3c763d;
+  --demo:#1b1f24; --demo-ink:#f4f5f7; --demo-accent:#ffd166;
+  color-scheme: light;
 }
-:root[data-theme="dark"]{ --alert:#F5A3A3; --alert-bg:#3A1D1D; }
+*,*::before,*::after{ box-sizing:border-box }
+html{ scroll-padding-top:7rem }
+body{ margin:0; background:#fff; color:var(--ct-ink); font-family:"Open Sans","Helvetica Neue",Helvetica,Arial,sans-serif; font-size:14px; line-height:1.42857143; -webkit-text-size-adjust:100% }
+h1,h2,h3,h4{ font-family:"Bitter",Georgia,"Times New Roman",Times,serif; font-weight:500; line-height:1.1; margin:20px 0 10px }
+h2{ font-size:30px } h3{ font-size:24px } h4{ font-size:18px }
+a{ color:var(--ct-link); text-decoration:none } a:hover{ text-decoration:underline }
+hr{ border:0; border-top:1px solid var(--ct-hair); margin:20px 0 }
+:focus-visible{ outline:3px solid #1d5e72; outline-offset:2px }
+.container{ max-width:1170px; margin:0 auto; padding:0 15px }
 
-main, .bar-in, .ab-in{ max-width:1040px }
-.tag{ font-weight:400; font-size:.85rem; color:var(--muted); margin-left:.4rem }
+/* ---------------------------------------------------- demo strip (ours) */
+.demo-strip{ position:sticky; top:0; z-index:20; background:var(--demo); color:var(--demo-ink); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; border-bottom:3px solid var(--demo-accent) }
+.demo-in{ max-width:1170px; margin:0 auto; padding:8px 15px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 18px }
+.demo-id{ margin:0; font-size:13px }
+.demo-id strong{ color:var(--demo-accent) }
+.demo-tools{ display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px }
+.ab-switch{ display:inline-flex; border:2px solid var(--demo-accent); border-radius:8px; overflow:hidden }
+.ab-switch button{ font:inherit; font-size:14px; border:0; background:transparent; color:var(--demo-ink); padding:7px 14px; min-height:38px; cursor:pointer }
+.ab-switch button[aria-pressed="true"]{ background:var(--demo-accent); color:#1b1f24; font-weight:700 }
+.demo-load{ display:flex; flex-wrap:wrap; align-items:center; gap:6px; font-size:13px }
+.demo-load button{ font:inherit; font-size:13px; background:transparent; color:var(--demo-ink); border:1px solid #6b7480; border-radius:999px; padding:4px 10px; min-height:30px; cursor:pointer }
+.demo-load button:hover{ border-color:var(--demo-accent) }
+.demo-strip :focus-visible{ outline-color:var(--demo-accent) }
 
-/* Checks off / on */
-.ab{ position:sticky; top:calc(env(safe-area-inset-top,0px) + 3.6rem); z-index:8; background:var(--bg); border-bottom:1px solid var(--line) }
-.ab-in{ margin:0 auto; padding:.55rem 1.1rem; display:flex; align-items:center; gap:.8rem; flex-wrap:wrap }
-.ab-label{ font-weight:700; font-size:.95rem }
-.ab-switch{ display:inline-flex; border:1.5px solid var(--brand); border-radius:10px; overflow:hidden }
-.ab-switch button{ font:inherit; font-size:.98rem; border:0; background:var(--surface); color:var(--brand); padding:.5rem 1rem; min-height:44px; cursor:pointer }
-.ab-switch button[aria-pressed="true"]{ background:var(--brand); color:var(--brand-ink); font-weight:700 }
-.ab-switch button:focus-visible{ outline-offset:-3px }
+/* -------------------------------------------- court-style page furniture */
+.ct-header{ background:var(--ct-teal); border-bottom:1px solid var(--ct-navy); background-image:linear-gradient(to bottom,#236f86,#1a5466) }
+.ct-header-in{ display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:64px }
+.ct-brand{ color:#fff; font-size:26px; font-weight:700; letter-spacing:-.02em; white-space:nowrap }
+.ct-mock{ font-size:12px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; background:#fff; color:var(--ct-navy); border-radius:3px; padding:2px 6px; margin-left:6px; vertical-align:middle }
+.ct-actions{ display:flex; gap:5px }
+.ct-subrow{ height:20px; background:var(--ct-sub) }
+.ct-userlinks{ text-align:right; margin:10px 0 0; color:#555 }
+.ct-userlinks span{ color:var(--ct-link) }
+.ct-userlinks strong{ color:var(--ct-teal) }
+.ct-footer{ margin-top:40px; background:var(--ct-footer); border-top:1px solid #d8cfc2; padding:10px 0 30px; font-size:12px }
+.ct-footer h4{ font-size:18px }
+.ct-footer p{ max-width:80ch; margin:0 0 8px }
 
-.mock{ margin:1.1rem 0 .2rem; padding:.7rem .9rem; border:1px dashed var(--line); border-radius:10px; background:var(--surface); font-size:.95rem }
-main > .demo{ margin-top:.7rem; padding-top:.7rem; border-top:0 }
+.btn{ display:inline-flex; align-items:center; gap:6px; font:inherit; font-size:14px; line-height:1.42857143; padding:6px 12px; border:1px solid transparent; border-radius:2px; cursor:pointer; white-space:nowrap; text-decoration:none }
+.btn-default{ color:#333; background:#fff; border-color:#ccc } .btn-default:hover{ background:#e6e6e6; border-color:#adadad }
+.btn-info{ color:#fff; background:#5bc0de; border-color:#46b8da } .btn-info:hover{ background:#31b0d5 }
+.btn-danger{ color:#fff; background:#d9534f; border-color:#d43f3a } .btn-danger:hover{ background:#c9302c }
+.btn-lg{ font-size:17px; padding:8px 12px }
+.btn-xs{ font-size:12px; padding:1px 5px; line-height:1.5 }
+.ic.ok, .ic.plus{ color:#3c763d } .ic.no{ color:#a94442 } .ic.edit{ color:#31708f }
 
-.layout{ display:grid; grid-template-columns:230px minmax(0,1fr); gap:1.6rem; margin-top:1.2rem; align-items:start }
+.layout{ display:grid; grid-template-columns:minmax(0,1fr) minmax(0,3fr); gap:30px; align-items:start; margin-top:4px }
 
-/* Step list, after the court's "Petition Creation Process" column */
-.steps h2{ font-size:1.15rem; margin:0 0 .6rem; line-height:1.25 }
-.steps ol{ list-style:none; margin:0; padding:0; border:1px solid var(--line); border-radius:10px; overflow:hidden; background:var(--surface) }
-.steps li + li{ border-top:1px solid var(--line) }
-.steps button, .steps span.off{ display:flex; justify-content:space-between; align-items:center; gap:.5rem; width:100%; font:inherit; font-size:.95rem; text-align:left; padding:.5rem .7rem; min-height:40px; border:0; background:none; color:var(--ink) }
-.steps button{ cursor:pointer }
-.steps button:hover{ background:var(--brand-soft) }
-.steps button[aria-current="step"]{ background:var(--brand); color:var(--brand-ink); font-weight:700 }
-.steps span.off{ color:var(--muted); opacity:.7 }
-.steps .mark{ font-size:.85rem; color:var(--ok) }
-.steps button[aria-current="step"] .mark{ color:inherit }
-.steps .badge{ font-size:.8rem; font-weight:700; padding:.05rem .5rem; border-radius:999px; background:var(--gap-bg); color:var(--gap) }
-.steps .note{ font-size:.82rem; color:var(--muted); margin:.5rem 0 0 }
+/* Step list: colours from the court's .por-steps rules */
+.steps h3{ margin-top:20px }
+.por-steps{ list-style:none; margin:0; padding:0 }
+.por-steps li{ border-bottom:1px solid var(--ct-hair) }
+.por-steps li.complete{ background:var(--ct-done); border-bottom-color:#aaa }
+.por-steps li.active{ background:var(--ct-navy); font-weight:700 }
+.por-steps button, .por-steps span.row{ display:flex; justify-content:space-between; align-items:center; gap:8px; width:100%; font:inherit; text-align:left; padding:5px 10px; min-height:30px; border:0; background:none; color:#222 }
+.por-steps button{ cursor:pointer }
+.por-steps li.active button{ color:#fff }
+.por-steps li.later span.row{ color:#ccc; cursor:not-allowed }
+.por-steps li.skip span.row{ color:#8a959b }
+.por-steps small{ font-size:11px; font-style:italic; white-space:nowrap }
+.por-steps .mark{ font-size:12px; color:#555 }
+.por-steps li.active .mark{ color:#fff }
+.por-steps .badge{ font-size:11px; font-weight:700; line-height:1; padding:4px 7px; border-radius:10px; background:#f0ad4e; color:#3b2a07 }
+#summaryLink{ margin-top:14px }
+#summaryLink button{ width:100%; justify-content:center; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--demo); color:var(--demo-ink); border:0; border-radius:6px; padding:8px 10px; min-height:38px; font-weight:700 }
+#summaryLink button[aria-current="step"]{ background:var(--demo-accent); color:#1b1f24 }
 
 /* One step of the form */
-.formstep{ background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:1.1rem 1.2rem 1.3rem }
-.formstep h1{ font-size:1.55rem; line-height:1.2; margin:0 0 .8rem; padding-bottom:.6rem; border-bottom:1px solid var(--line) }
-.formstep h3{ font-size:1.05rem; margin:1.1rem 0 .4rem }
-.q{ font-weight:700; margin:1rem 0 .4rem }
-.q em{ color:var(--alert); font-weight:700 }
-.req{ color:var(--alert) }
-.opts{ display:grid; gap:.15rem; margin:0; padding:0; border:0 }
-.opts label{ display:flex; gap:.6rem; align-items:flex-start; padding:.3rem .2rem; cursor:pointer; border-radius:6px }
-.opts label:hover{ background:var(--brand-soft) }
-.opts input[type="checkbox"], .opts input[type="radio"]{ flex:none; width:1.15rem; height:1.15rem; margin-top:.25rem; accent-color:var(--brand) }
-.opts.sub{ margin-left:1.6rem }
-.opts.sub label:has(input:disabled){ color:var(--muted); cursor:default }
-.opts input[type="text"]{ display:block; margin:.2rem 0 .3rem 1.75rem; width:min(100%,22rem) }
-.pair{ display:grid; grid-template-columns:1fr 1fr; gap:1rem }
-.field label{ display:block; font-weight:700; margin-bottom:.2rem }
-.formstep select, .formstep input[type="text"], dialog input[type="text"], dialog textarea{
-  font:inherit; width:100%; padding:.45rem .6rem; min-height:42px; border:1.5px solid var(--line); border-radius:8px; background:var(--surface); color:var(--ink)
-}
-.alert{ display:flex; gap:.7rem; align-items:flex-start; border-radius:10px; padding:.75rem .9rem; margin:.8rem 0; font-weight:700; font-size:.97rem }
-.alert::before{ flex:none; width:1.6rem; height:1.6rem; border-radius:50%; display:grid; place-items:center; font-weight:700; color:var(--surface) }
-.alert.info{ background:var(--q-bg); color:var(--q) } .alert.info::before{ content:"i"; background:var(--q) }
-.alert.warn{ background:var(--gap-bg); color:var(--gap) } .alert.warn::before{ content:"!"; background:var(--gap) }
-.alert.danger{ background:var(--alert-bg); color:var(--alert) } .alert.danger::before{ content:"!"; background:var(--alert) }
+.petno{ margin-top:20px }
+.formstep h2{ margin-top:14px }
+.formstep hr{ margin:10px 0 18px }
+.q{ font-weight:700; font-size:15px; margin:18px 0 8px }
+.q em{ color:var(--dang); font-style:italic; font-weight:700 }
+.req{ color:var(--dang) }
+.opts{ display:grid; gap:0; margin:0 0 0 15px; padding:0; border:0 }
+.opts label{ display:flex; gap:10px; align-items:flex-start; padding:5px 4px; cursor:pointer; font-weight:700; font-size:13.5px }
+.opts input[type="checkbox"], .opts input[type="radio"]{ flex:none; width:14px; height:14px; margin:3px 0 0 }
+.opts.sub{ margin-left:22px }
+.opts.sub label:has(input:disabled){ color:#999; cursor:default }
+.opts input[type="text"]{ display:block; margin:2px 0 6px 28px; width:min(100%,350px) }
+.pair{ display:grid; grid-template-columns:1fr 1fr; gap:30px }
+.field label{ display:block; font-weight:700; margin-bottom:5px }
+select, input[type="text"], textarea{ font:inherit; width:100%; min-height:28px; padding:3px 6px; color:#555; background:#fff; border:1px solid #ccc; border-radius:2px; box-shadow:inset 0 1px 1px rgba(0,0,0,.075) }
+select:focus, input[type="text"]:focus, textarea:focus{ border-color:#66afe9; outline:0; box-shadow:inset 0 1px 1px rgba(0,0,0,.075), 0 0 8px rgba(102,175,233,.6) }
+
+.alert{ display:flex; gap:12px; align-items:flex-start; border:1px solid transparent; border-radius:2px; padding:15px; margin:0 0 20px; font-weight:700 }
+.alert::before{ flex:none; width:34px; height:34px; border-radius:50%; display:grid; place-items:center; font:700 22px/1 Georgia,serif; color:#fff }
+.alert.info{ background:var(--info-bg); border-color:var(--info-bd); color:var(--info) } .alert.info::before{ content:"i"; background:var(--info) }
+.alert.warn{ background:var(--warn-bg); border-color:var(--warn-bd); color:var(--warn) } .alert.warn::before{ content:"!"; background:var(--warn) }
+.alert.danger{ background:var(--dang-bg); border-color:var(--dang-bd); color:var(--dang) } .alert.danger::before{ content:"!"; background:var(--dang) }
 .alert[hidden]{ display:none }
 
-/* Incident cards */
-.inc-head{ display:flex; justify-content:space-between; align-items:center; gap:.8rem; flex-wrap:wrap; margin-top:1rem }
-.inc-head h3{ margin:0 }
-.btn.small{ min-height:40px; padding:.45rem .9rem; font-size:.95rem }
-.card{ border:1px solid var(--line); border-radius:10px; padding:.8rem .9rem; margin:.8rem 0 }
-.card-title{ display:flex; justify-content:space-between; gap:.6rem; align-items:flex-start; font-weight:700; padding-bottom:.4rem; border-bottom:1px solid var(--line) }
-.card-title .tools{ display:flex; gap:.35rem; flex:none }
-.iconbtn{ font:inherit; font-size:.85rem; border:1px solid var(--line); background:var(--surface); color:var(--brand); border-radius:6px; padding:.2rem .55rem; min-height:32px; cursor:pointer }
-.details{ margin:.5rem 0 .2rem; white-space:pre-line }
-.card .lbl{ font-weight:700; margin-top:.6rem }
-.wit-row{ display:flex; flex-wrap:wrap; gap:.4rem; align-items:center; margin:.4rem 0 }
-.chip{ display:inline-flex; align-items:center; gap:.35rem; font-size:.92rem; padding:.2rem .3rem .2rem .65rem; border-radius:999px; background:var(--bg); border:1px solid var(--line) }
-.chip button{ font:inherit; border:0; background:none; color:var(--muted); cursor:pointer; min-width:28px; min-height:28px; border-radius:50% }
-.wit-add{ display:flex; flex-wrap:wrap; gap:.4rem; align-items:center }
-.formstep .wit-add input[type="text"]{ flex:0 1 14rem; width:14rem; min-height:40px }
+/* Incident cards: from the court's .card rules */
+.inc-head{ display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap }
+.inc-head h4{ margin:10px 0 }
+.card{ border:1px solid #ccc; border-radius:5px; padding:10px; margin-bottom:10px }
+.card-title{ display:flex; justify-content:space-between; gap:10px; align-items:flex-start; border-bottom:1px solid #ccc; padding:0 0 7px; margin-bottom:5px; font-weight:700; font-size:1.1em }
+.card-title .tools{ display:flex; gap:4px; flex:none }
+.details{ padding:10px; white-space:pre-wrap; word-wrap:break-word }
+.card .lbl{ font-weight:700 }
+.wit-head{ display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap }
+.wit-add{ display:flex; flex-wrap:wrap; gap:5px; align-items:center }
+.wit-add input[type="text"]{ width:190px }
+.wit-row{ display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:10px; margin:14px 0 4px }
+.wit{ display:flex; justify-content:space-between; align-items:center; gap:8px; border:1px solid #ccc; border-radius:5px; padding:8px 10px }
 
-/* Petition Check panel: only shown with checks on */
-.pc{ margin-top:1rem; background:var(--surface); border:2px solid var(--brand); border-radius:12px; padding:1rem 1.1rem 1.1rem }
-.pc h2{ font-size:1.15rem; margin:0 0 .15rem; color:var(--brand) }
-.pc .sub{ font-size:.92rem; color:var(--muted); margin:0 0 .7rem }
-.pc .none{ margin:0; color:var(--muted) }
-.pc .src a{ color:inherit }
-.pc h3{ font-size:1rem; margin:1rem 0 .4rem }
+/* Petition Check panel: only present with checks on. Built from the same parts as the court's page. */
+.pc{ border:1px solid var(--ct-teal); border-radius:3px; margin-top:20px }
+.pc-head{ display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:4px 16px; background:var(--ct-teal); color:#fff; padding:8px 15px }
+.pc-head h4{ margin:0; font-size:18px }
+.pc-head span{ font-size:12px }
+.pc-body{ padding:12px 15px 15px }
+.pc-body > p.sub{ margin:0 0 12px; color:#555 }
+.pc-body h5{ font:700 14px "Open Sans",sans-serif; margin:14px 0 6px }
+.pc .none{ margin:0; color:#777 }
+.flags{ list-style:none; margin:0; padding:0; display:grid; gap:8px }
+.flag{ border:1px solid var(--ct-line); border-left-width:5px; border-radius:2px; padding:9px 12px; background:#f7f7f7 }
+.flag.gap{ background:var(--warn-bg); border-color:var(--warn-bd); border-left-color:#f0ad4e }
+.flag.question{ background:var(--info-bg); border-color:var(--info-bd); border-left-color:#5bc0de }
+.flag.ok{ background:var(--succ-bg); border-color:var(--succ-bd); border-left-color:#5cb85c }
+.flag .kind{ display:block; font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:.03em; color:#555 }
+.flag.gap .kind{ color:var(--warn) } .flag.question .kind{ color:var(--info) } .flag.ok .kind{ color:var(--succ) }
+.flag p{ margin:2px 0 0; color:#222 }
+.flag .src{ font-size:12px; color:#555; margin-top:5px }
+.flag .src a{ color:inherit; text-decoration:underline }
 
-.summary-box{ border:1px solid var(--line); border-radius:10px; padding:.8rem .9rem; margin:.8rem 0; background:var(--bg) }
-.summary-box b{ display:block; margin-bottom:.2rem }
+.summary-box{ border:1px solid #ccc; border-radius:5px; padding:10px 12px; margin-bottom:10px }
+.summary-box b{ display:block; font-size:1.1em; margin-bottom:3px }
 
-.nav{ display:flex; justify-content:space-between; gap:.6rem; margin-top:1rem }
-.nav .btn{ min-height:44px; padding:.55rem 1.1rem }
+.nav{ display:flex; justify-content:space-between; gap:10px; padding:0 10px }
+.nav .right{ display:flex; gap:5px }
+.nav .btn{ font-size:17px; padding:6px 12px }
 
-dialog{ width:min(46rem, calc(100vw - 2rem)); border:1px solid var(--line); border-radius:12px; padding:1.1rem 1.2rem; background:var(--surface); color:var(--ink) }
-dialog::backdrop{ background:rgba(10,14,22,.55) }
-dialog h3{ font-size:1.35rem; margin:0 0 .8rem; padding-bottom:.5rem; border-bottom:1px solid var(--line) }
-.dlg-row{ display:flex; gap:1rem; flex-wrap:wrap; margin-bottom:.7rem }
-.dlg-row .field{ flex:1 1 13rem } .dlg-row .field.grow{ flex:2 1 18rem }
-dialog textarea{ resize:vertical; min-height:9rem }
-.count{ text-align:right; font-size:.88rem; color:var(--muted) }
-.dlg-foot{ display:flex; justify-content:flex-end; gap:.5rem; margin-top:.6rem; padding-top:.7rem; border-top:1px solid var(--line) }
+dialog{ width:min(900px, calc(100vw - 20px)); border:1px solid rgba(0,0,0,.2); border-radius:3px; padding:0; box-shadow:0 5px 15px rgba(0,0,0,.5); color:var(--ct-ink) }
+dialog::backdrop{ background:rgba(0,0,0,.35) }
+.modal-header{ padding:15px; border-bottom:1px solid #e5e5e5 } .modal-header h3{ margin:0 }
+.modal-body{ padding:15px }
+.modal-footer{ padding:15px; border-top:1px solid #e5e5e5; display:flex; justify-content:flex-end; gap:5px }
+.dlg-row{ display:flex; gap:30px; flex-wrap:wrap; margin-bottom:15px }
+.dlg-row .field{ flex:1 1 220px } .dlg-row .field.grow{ flex:2 1 320px }
+dialog textarea{ resize:vertical; min-height:160px }
+.count{ text-align:right }
 
-@media (max-width:760px){
-  .layout{ grid-template-columns:minmax(0,1fr); gap:.8rem }
+.toast{ position:fixed; left:50%; bottom:16px; transform:translateX(-50%); background:#1b1f24; color:#fff; padding:8px 14px; border-radius:999px; font-size:13px; opacity:0; pointer-events:none; transition:opacity .2s; z-index:30 }
+.toast.show{ opacity:1 }
+@media (prefers-reduced-motion: reduce){ .toast{ transition:none } }
+
+@media (max-width:860px){
+  .layout{ grid-template-columns:minmax(0,1fr); gap:10px }
   .steps{ min-width:0 }
-  .steps h2{ font-size:1rem }
-  .steps ol{ display:flex; overflow-x:auto; border-radius:10px }
-  .steps li + li{ border-top:0; border-left:1px solid var(--line) }
-  .steps li.offrow{ display:none }
-  .steps button{ white-space:nowrap }
-  .pair{ grid-template-columns:1fr }
-  .ab{ top:calc(env(safe-area-inset-top,0px) + 3.3rem) }
-  .ab-label{ display:none }
-  .ab-switch{ width:100% } .ab-switch button{ flex:1; padding:.5rem .4rem; font-size:.92rem }
+  .steps h3{ font-size:18px; margin:12px 0 8px }
+  .por-steps{ display:flex; overflow-x:auto; border:1px solid var(--ct-line) }
+  .por-steps li{ border-bottom:0; border-right:1px solid var(--ct-line) }
+  .por-steps li.skip, .por-steps li.later{ display:none }
+  .por-steps button{ white-space:nowrap; min-height:40px }
+  .pair{ grid-template-columns:1fr; gap:12px }
+  .petno{ font-size:18px }
+  h2{ font-size:24px }
+  .ct-brand{ font-size:18px }
+  .ct-header-in{ flex-wrap:wrap; gap:6px 12px; padding-top:8px; padding-bottom:8px }
+  .btn-lg{ font-size:14px; padding:8px 10px }
+  .demo-in{ padding:6px 10px }
+  .demo-id{ font-size:12px }
+  .ab-switch{ width:100% } .ab-switch button{ flex:1; padding:7px 4px }
+  .opts{ margin-left:0 }
+  .btn{ min-height:38px }
 }
-.steps small{ font-size:.75rem; white-space:nowrap }
+.opts + .alert{ margin-top:16px }

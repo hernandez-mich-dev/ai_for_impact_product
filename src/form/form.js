@@ -1,4 +1,3 @@
-import "../styles.css";
 import "./form.css";
 import { esc, toast } from "../util.js";
 import { initSafeExit } from "../safe-exit.js";
@@ -59,15 +58,20 @@ const ACTS = [
   ["animal", "the Respondent committed an act of animal cruelty by beating, torturing, mutilating, or killing a vertebrate animal without justification with an intent to threaten, intimidate, coerce, harass or terrorize a family or household member."],
   ["harassment", "the Respondent committed repeated acts of harassment against me."]
 ];
-// The court's step list. Only the steps marked true are mocked here.
+// The court's step list, in the court's order. "live" steps are mocked here, "skip" steps come
+// before the last mocked step and are left out, "later" steps come after it and are greyed out
+// the way the court's list greys out steps that have not been reached.
 const STEPS = [
-  ["filing", "Filing Reason", true], ["protected", "Protected Person", false], ["household", "Household Members", false],
-  ["respondent", "Respondent", false], ["relationship", "Relationship", true], ["cases", "Cases", false],
-  ["acts", "Committed Acts", true], ["incidents", "Incident Details", true], ["relief", "Relief", false],
-  ["later", "Sign, review and submit", false], ["summary", "Demo summary", true]
+  ["filing", "Filing Reason", "live"], ["protected", "Protected Person", "skip"], ["household", "Household Members", "skip"],
+  ["respondent", "Respondent", "skip"], ["relationship", "Relationship", "live"], ["cases", "Cases", "skip"],
+  ["acts", "Committed Acts", "live"], ["incidents", "Incident Details", "live"], ["relief", "Relief", "later"],
+  ["address", "Public Mailing Address", "later"], ["notifications", "Notifications", "later"], ["sign", "Sign Petition", "later"],
+  ["view", "View Petition", "later"], ["confidential", "View Confidential Form", "later"], ["exclusion", "View Notice Of Exclusion", "later"],
+  ["appearance", "View Appearance Form", "later"], ["envelope", "E-File Envelope", "later"], ["submit", "Submit Petition", "later"],
+  ["complete", "Complete", "later"]
 ];
-const LIVE = STEPS.filter(s => s[2]).map(s => s[0]);
-const STEP_NAME = Object.fromEntries(STEPS.map(s => [s[0], s[1]]));
+const LIVE = [...STEPS.filter(s => s[2] === "live").map(s => s[0]), "summary"]; // the summary is ours, not a court step
+const STEP_NAME = { ...Object.fromEntries(STEPS.map(s => [s[0], s[1]])), summary: "Demo summary" };
 
 /* ---------------------------------------------------------------- state */
 function emptyState(){
@@ -126,7 +130,7 @@ const errorBox = id => tried.has(id) && formErrors(id).length
   ? `<p class="alert danger" role="alert">${formErrors(id).map(esc).join(" ")}</p>` : "";
 
 function renderFiling(){
-  return `<h1>Filing Reason</h1>${errorBox("filing")}
+  return `<h2>Filing Reason</h2><hr>${errorBox("filing")}
     <p class="alert info">You may choose the court where you want this petition filed. You are not required to select a court. If you have no preference, your petition will still be filed.</p>
     <div class="pair">
       <div class="field"><label for="county">In what County are you filing this petition? <span class="req">*</span></label>
@@ -146,7 +150,7 @@ function relLines(group, items){
     hasText ? `<input type="text" data-reltext="${v}" aria-label="The Respondent is my" value="${esc(state.relText[v])}" ${off}>` : ""}`).join("");
 }
 function renderRelationship(){
-  return `<h1>Relationship between the Respondent and the Protected Person</h1>${errorBox("relationship")}
+  return `<h2>Relationship between the Respondent and the Protected Person</h2><hr>${errorBox("relationship")}
     <p class="q" id="q-rel">The Respondent’s relationship to me is: <em>(Check only the line which best applies):*</em></p>
     <div class="opts" role="group" aria-labelledby="q-rel">
       <label><input type="radio" name="relGroup" value="family" ${state.relGroup === "family" ? "checked" : ""}><span><strong>The Respondent is a family or household member.</strong></span></label>
@@ -156,7 +160,7 @@ function renderRelationship(){
     </div>`;
 }
 function renderActs(){
-  return `<h1>Act(s) committed by the Respondent</h1>${errorBox("acts")}
+  return `<h2>Act(s) committed by the Respondent</h2><hr>${errorBox("acts")}
     <p class="q" id="q-acts">The Respondent has committed the following act(s) of domestic or family violence, stalking, a sex offense, or harassment <em>(Check those which apply):*</em></p>
     <div class="opts" role="group" aria-labelledby="q-acts">${optList("acts", "checkbox", ACTS, v => state.acts.has(v))}</div>`;
 }
@@ -164,23 +168,26 @@ function renderIncidents(){
   const cards = state.incidents.map((inc, i) => `
     <div class="card">
       <div class="card-title"><span>Incident ${i + 1} : ${esc(inc.date)} : ${esc(inc.place)}</span>
-        <span class="tools"><button class="iconbtn" type="button" data-edit="${i}">Edit</button><button class="iconbtn" type="button" data-remove="${i}">Remove</button></span></div>
+        <span class="tools"><button class="btn btn-default btn-xs" type="button" data-edit="${i}" title="Edit" aria-label="Edit incident ${i + 1}"><span class="ic edit" aria-hidden="true">✎</span></button><button class="btn btn-default btn-xs" type="button" data-remove="${i}" title="Remove" aria-label="Remove incident ${i + 1}"><span class="ic no" aria-hidden="true">✖</span></button></span></div>
       <div class="lbl">Incident Details:</div>
       <div class="details">${esc(inc.details)}</div>
+      <hr>
       <p class="alert warn">List the names of all of the people who were present during the incident. You must include your own name if you were present.</p>
-      <div class="lbl">Witness(es): <span class="req">*</span></div>
-      ${inc.witnesses.length ? `<div class="wit-row">${inc.witnesses.map((w, k) => `<span class="chip">${esc(w.name)}${w.self ? " (me)" : ""}<button type="button" data-unwit="${i}:${k}" aria-label="Remove ${esc(w.name)}">×</button></span>`).join("")}</div>`
-        : `<p class="alert danger">At least one witness is required</p>`}
-      <div class="wit-add">
-        ${inc.witnesses.some(w => w.self) ? "" : `<button class="iconbtn" type="button" data-addme="${i}">Add me (${esc(PETITIONER)})</button>`}
-        <input type="text" id="wit-${i}" aria-label="Name of another witness for incident ${i + 1}" placeholder="Another person’s name" autocomplete="off">
-        <button class="iconbtn" type="button" data-addwit="${i}">Add witness</button>
+      <div class="wit-head">
+        <div class="lbl">Witness(es):<span class="req">*</span></div>
+        <div class="wit-add">
+          ${inc.witnesses.some(w => w.self) ? "" : `<button class="btn btn-default" type="button" data-addme="${i}">Add me (${esc(PETITIONER)})</button>`}
+          <input type="text" id="wit-${i}" aria-label="Name of another witness for incident ${i + 1}" placeholder="Another person’s name" autocomplete="off">
+          <button class="btn btn-default" type="button" data-addwit="${i}">Add Witness</button>
+        </div>
       </div>
+      ${inc.witnesses.length ? `<div class="wit-row">${inc.witnesses.map((w, k) => `<div class="wit"><span>${esc(w.name)}${w.self ? " (me)" : ""}</span><button class="btn btn-default btn-xs" type="button" data-unwit="${i}:${k}" title="Remove" aria-label="Remove ${esc(w.name)}"><span class="ic no" aria-hidden="true">✖</span></button></div>`).join("")}</div>`
+        : `<p class="alert danger" style="margin-top:5px">At least one witness is required</p>`}
     </div>`).join("");
-  return `<h1>Incident Details</h1>${tried.has("incidents") && state.incidents.length && formErrors("incidents").length ? errorBox("incidents") : ""}
+  return `<h2>Incident Details</h2><hr>${tried.has("incidents") && state.incidents.length && formErrors("incidents").length ? errorBox("incidents") : ""}
     <p class="alert info">Using your own words, explain what happened, where it happened, when it happened, how it happened, and who was there.</p>
-    <div class="inc-head"><h3>Incident(s) - (List each incident separately)</h3><button class="btn ghost small" type="button" id="addInc">+ Add Incident</button></div>
-    ${state.incidents.length ? cards : `<p class="alert danger">You must supply at least one incident.</p>`}`;
+    <div class="inc-head"><h4>Incident(s) - (List each incident separately)</h4><button class="btn btn-default btn-xs" type="button" id="addInc"><span class="ic plus" aria-hidden="true">✚</span>Add Incident</button></div>
+    ${state.incidents.length ? `<hr>${cards}` : `<p class="alert danger">You must supply at least one incident.</p>`}`;
 }
 function flagList(list){
   return `<ul class="flags">${list.map(m => `<li class="flag ${m.kind}"><span class="kind">${KIND_LABEL[m.kind]}</span><p>${esc(m.text)}</p>${
@@ -193,7 +200,7 @@ function renderSummary(){
   const formLine = missing.length
     ? `Required items are still missing on: ${missing.map(s => STEP_NAME[s]).join(", ")}.`
     : "Every required item on these four steps is filled in. The form reports nothing else and lets the petition continue to the Relief step.";
-  return `<h1>Demo summary</h1>
+  return `<h2>Demo summary</h2><hr>
     <p>The same answers, as each version of the form sees them.</p>
     <div class="summary-box"><b>Form as it is today</b>${esc(formLine)}</div>
     <div class="summary-box"><b>With Petition Check</b>${checksOn
@@ -207,29 +214,35 @@ function renderChecksPanel(){
   pc.hidden = !checksOn;
   if (!checksOn) return;
   const all = checks();
-  const head = `<h2 id="pcH">Petition Check</h2><p class="sub">Compares the answers on this form with what the court has published. Legal information, not legal advice. It never stops you from continuing.</p>`;
+  const head = `<div class="pc-head"><h4 id="pcH">Petition Check</h4><span>Legal information, not legal advice</span></div>`;
+  const sub = `<p class="sub">Compares the answers on this form with what the court has published. It never stops you from continuing.</p>`;
+  let list;
   if (step === "summary"){
     const groups = formSteps.map(s => [s, all.filter(m => m.step === s)]).filter(([, l]) => l.length);
-    pc.innerHTML = head + (groups.length ? groups.map(([s, l]) => `<h3>${esc(STEP_NAME[s])}</h3>${flagList(l)}`).join("") : `<p class="none">Nothing to show for these answers.</p>`);
+    list = groups.length ? groups.map(([s, l]) => `<h5>${esc(STEP_NAME[s])}</h5>${flagList(l)}`).join("") : `<p class="none">Nothing to show for these answers.</p>`;
   } else {
     const here = all.filter(m => m.step === step);
-    pc.innerHTML = head + (here.length ? flagList(here) : `<p class="none">Nothing to show for this step.</p>`);
+    list = here.length ? flagList(here) : `<p class="none">Nothing to show for this step.</p>`;
   }
+  pc.innerHTML = `${head}<div class="pc-body">${sub}${list}</div>`;
 }
 function renderStepList(){
   const all = checksOn ? checks() : [];
-  $("stepList").innerHTML = STEPS.map(([id, name, live]) => {
-    if (!live) return `<li class="offrow"><span class="off">${esc(name)}<small>not in demo</small></span></li>`;
+  $("stepList").innerHTML = STEPS.map(([id, name, mode]) => {
+    if (mode === "later") return `<li class="later"><span class="row">${esc(name)}</span></li>`;
+    if (mode === "skip") return `<li class="skip"><span class="row">${esc(name)}<small>not in demo</small></span></li>`;
     const n = all.filter(m => m.step === id && m.kind !== "ok").length;
-    const done = id !== "summary" && !formErrors(id).length;
-    return `<li><button type="button" data-step="${id}" ${id === step ? 'aria-current="step"' : ""}>${esc(name)}${
-      n ? `<span class="badge" aria-label="${n} from Petition Check">${n}</span>` : done ? `<span class="mark" aria-label="complete">✓</span>` : ""}</button></li>`;
+    const done = !formErrors(id).length;
+    return `<li class="${id === step ? "active" : done ? "complete" : ""}"><button type="button" data-step="${id}" ${id === step ? 'aria-current="step"' : ""}>${esc(name)}${
+      n ? `<span class="badge" aria-label="${n} from Petition Check">${n}</span>` : done ? `<span class="mark" aria-label="complete">✔</span>` : ""}</button></li>`;
   }).join("");
+  $("summaryLink").innerHTML = `<button class="btn" type="button" data-step="summary" ${step === "summary" ? 'aria-current="step"' : ""}>Demo summary ›</button>`;
 }
 function renderNav(){
   const i = LIVE.indexOf(step);
-  $("stepNav").innerHTML = `${i > 0 ? `<button class="btn ghost" type="button" id="prev">‹ Previous</button>` : "<span></span>"}${
-    i < LIVE.length - 1 ? `<button class="btn" type="button" id="next">Next ›</button>` : ""}`;
+  $("stepNav").innerHTML = `<button class="btn btn-default" type="button" data-inert="Home">Home</button><span class="right">${
+    i > 0 ? `<button class="btn btn-default" type="button" id="prev">‹ Previous</button>` : ""}${
+    i < LIVE.length - 1 ? `<button class="btn btn-default" type="button" id="next">Next ›</button>` : ""}</span>`;
 }
 // Full redraw of the step. Lighter updates (a ticked box) call refreshSide() so focus is not lost.
 function render(){
@@ -243,7 +256,7 @@ function refreshSide(){
   $("abOff").setAttribute("aria-pressed", String(!checksOn));
   $("abOn").setAttribute("aria-pressed", String(checksOn));
 }
-function go(id){ step = id; render(); window.scrollTo({ top: 0 }); $("stepBody").querySelector("h1")?.setAttribute("tabindex", "-1"); }
+function go(id){ step = id; render(); window.scrollTo({ top: 0 });  }
 
 /* --------------------------------------------------------------- events */
 const body = $("stepBody");
@@ -274,7 +287,9 @@ body.addEventListener("click", e => {
 body.addEventListener("keydown", e => {
   if (e.key === "Enter" && e.target.id?.startsWith("wit-")){ e.preventDefault(); body.querySelector(`[data-addwit="${e.target.id.slice(4)}"]`).click(); }
 });
-$("stepList").addEventListener("click", e => { const b = e.target.closest("[data-step]"); if (b) go(b.dataset.step); });
+document.querySelector(".steps").addEventListener("click", e => { const b = e.target.closest("[data-step]"); if (b) go(b.dataset.step); });
+// Controls that exist on the court's page but lead outside the four mocked steps.
+document.addEventListener("click", e => { const b = e.target.closest("[data-inert]"); if (b) toast(`“${b.dataset.inert}” is not part of this demo`); });
 $("stepNav").addEventListener("click", e => {
   const i = LIVE.indexOf(step);
   if (e.target.id === "prev") return go(LIVE[i - 1]);
