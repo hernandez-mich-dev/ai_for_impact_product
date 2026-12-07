@@ -1,7 +1,7 @@
 // Tests for the form demo's field checks. Run: node eval/form-checks.mjs
 // All petitions here are fictional.
 import { runChecks, parseIncidentDate } from "../src/form/checks.js";
-import { FORM_MESSAGES, ADVICE_PHRASES } from "../src/form/messages.js";
+import { FORM_MESSAGES, FORM_HELP, ADVICE_PHRASES } from "../src/form/messages.js";
 
 const TODAY = new Date(2026, 11, 7); // Dec 7, 2026, fixed so the future-date case stays stable
 const me = { name: "Jordan Avery", self: true };
@@ -105,11 +105,16 @@ const three = runChecks(form({ household: [kid, { name: "Sam Avery", protected: 
 expect("three names are joined in a sentence", [three.startsWith("Riley Avery, Sam Avery and Lee Avery are marked")], [true]);
 
 // Wording: no advice phrases in any message
-const samples = Object.entries(FORM_MESSAGES).map(([k, fn]) => [k, fn(1, "example", "example").text]);
+const whole = (m) => [m.text, ...(m.plain || []).flat()].join(" ");
+const samples = [...Object.entries(FORM_MESSAGES).map(([k, fn]) => [k, whole(fn(1, "example", "example"))]), ...Object.entries(FORM_HELP).map(([k, h]) => [k, h.text])];
 const advice = samples.filter(([, text]) => ADVICE_PHRASES.test(text)).map(([k]) => k);
 expect(`advice test on ${samples.length} messages`, advice, []);
 const noSource = Object.entries(FORM_MESSAGES).filter(([k, fn]) => !fn(1, "example", "example").src.length).map(([k]) => k);
 expect("only the plain consistency messages have no source", noSource, ["mismatch", "dateFuture", "protectedNotInRelief", "reliefNoProtected"]);
+
+expect("every help line names a source", Object.entries(FORM_HELP).filter(([, h]) => !h.src.length).map(([k]) => k), []);
+const ho = FORM_MESSAGES.harassmentOnly();
+expect("harassment-alone message explains notice and hearing in plain words", ho.plain.map(([t]) => t).slice(0, 2), ["Notice", "Hearing"]);
 
 console.log(failed ? `\n${failed} failed` : "\nall passed");
 process.exit(failed ? 1 : 0);

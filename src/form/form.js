@@ -2,7 +2,7 @@ import "./form.css";
 import { esc, toast } from "../util.js";
 import { initSafeExit } from "../safe-exit.js";
 import { runChecks } from "./checks.js";
-import { KIND_LABEL } from "./messages.js";
+import { KIND_LABEL, FORM_HELP } from "./messages.js";
 
 /* ================================================================
    Form demo: seven steps of the court's online form, mocked, with a
@@ -196,9 +196,10 @@ function renderFiling(){
     </div>
     <p class="q" id="q-cr">This case is filed in this county because <em>(Check those which apply):*</em></p>
     <div class="opts" role="group" aria-labelledby="q-cr">${optList("countyReasons", "checkbox", COUNTY_REASONS, v => state.countyReasons.has(v))}</div>
+    ${helpNote(FORM_HELP.countyLive)}
     <p class="q" id="q-r">I am filing this Petition for myself because <em>(Check those which apply):*</em></p>
     <div class="opts" role="group" aria-labelledby="q-r">${optList("reasons", "checkbox", REASONS, v => state.reasons.has(v))}</div>
-    <p class="alert warn">If the Petition is based on repeated acts of harassment only, it would be helpful to provide an address for the Respondent. The Court is required to hold a hearing and send notice to the Respondent when the petition is based on harassment alone.</p>`;
+    <p class="alert warn only-off">If the Petition is based on repeated acts of harassment only, it would be helpful to provide an address for the Respondent. The Court is required to hold a hearing and send notice to the Respondent when the petition is based on harassment alone.</p>`;
 }
 function relLines(group, items){
   const off = state.relGroup === group ? "" : "disabled";
@@ -245,10 +246,13 @@ function renderIncidents(){
     <div class="inc-head"><h4>Incident(s) - (List each incident separately)</h4><button class="btn btn-default btn-xs" type="button" id="addInc"><span class="ic plus" aria-hidden="true">✚</span>Add Incident</button></div>
     ${state.incidents.length ? `<hr>${cards}` : `<p class="alert danger">You must supply at least one incident.</p>`}`;
 }
+const srcLine = (src) => src.length ? `<div class="src">Source: ${src.map(s => s.url ? `<a href="${s.url}" target="_blank" rel="noopener">${esc(s.label)}</a>` : esc(s.label)).join("; ")}</div>` : "";
 function flagList(list){
   return `<ul class="flags">${list.map(m => `<li class="flag ${m.kind}"><span class="kind">${KIND_LABEL[m.kind]}</span><p>${esc(m.text)}</p>${
-    m.src.length ? `<div class="src">Source: ${m.src.map(s => s.url ? `<a href="${s.url}" target="_blank" rel="noopener">${esc(s.label)}</a>` : esc(s.label)).join("; ")}</div>` : ""}</li>`).join("")}</ul>`;
+    m.plain ? `<div class="plain"><span class="plain-h">In plain words</span><dl>${m.plain.map(([t, d]) => `<dt>${esc(t)}</dt><dd>${esc(d)}</dd>`).join("")}</dl></div>` : ""}${srcLine(m.src)}</li>`).join("")}</ul>`;
 }
+/* A help line of ours inside the court's form. Hidden when the checks are off. */
+const helpNote = (h) => `<div class="pc-note only-on"><span class="pc-tag">Petition Check</span><p>${esc(h.text)}</p>${srcLine(h.src)}</div>`;
 function renderSummary(){
   const missing = formSteps.filter(s => formErrors(s).length);
   const all = checks();
@@ -347,6 +351,8 @@ function render(){
   renderNav();
 }
 function refreshSide(){
+  // The court's fixed harassment notice shows with the checks off; with them on, Petition Check shows it only when it applies.
+  document.body.dataset.checks = checksOn ? "on" : "off";
   renderChecksPanel();
   renderStepList();
   $("abOff").setAttribute("aria-pressed", String(!checksOn));
