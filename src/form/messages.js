@@ -12,6 +12,9 @@
    ================================================================ */
 const PO0102 = "https://www.in.gov/courts/iocs/files/center-bb-po-form-po-0102.pdf";
 const src = (...pages) => ({ label: `Court instructions for the petition (OJA-PO-0102, rev. 05/25), p. ${pages.join(", ")}`, url: PO0102 });
+const PO0100 = "https://www.in.gov/courts/iocs/files/center-bb-po-form-po-0100.pdf";
+const pet = (...paras) => ({ label: `The petition form (OJA-PO-0100, rev. 07/2026), paragraphs ${paras.join(" and ")}`, url: PO0100 });
+const lower = (s) => String(s).replace(/^./, (c) => c.toLowerCase());
 const FORM = { label: "The form's own instruction on this step", url: null };
 const ic = (section, sub = "") => ({ label: `Indiana Code 34-26-5-${section}${sub}`, url: `https://iga.in.gov/laws/2025/ic/titles/34#34-26-5-${section}` });
 
@@ -32,6 +35,19 @@ export const FORM_MESSAGES = {
     text: "Domestic or family violence is one of the reasons selected, and the relationship chosen is “not a family or household member.” Domestic or family violence means acts by a family or household member. Do both answers say what you mean?",
     example: "The other reasons selected do not depend on the relationship. The domestic or family violence reason does, so it may not apply to this Respondent." }),
   mismatch: (what, hasStep, lacksStep) => ({ kind: "question", src: [], text: `${what} is selected on the ${hasStep} step but not on the ${lacksStep} step. Do both answers say what you mean?` }),
+  // Committed Acts. Paragraph 1 of the petition is the Filing Reason step and paragraph 7 is this one.
+  reasonNotAct: (what) => ({ kind: "question", src: [pet(1, 7)],
+    text: `${what} is selected on the Filing Reason step but not on the Committed Acts step. Do both answers say what you mean?`,
+    example: `The petition would give ${lower(what)} as a reason for filing without saying the Respondent committed it.` }),
+  actNotReason: (what) => ({ kind: "question", src: [pet(1, 7)],
+    text: `${what} is selected on the Committed Acts step but not on the Filing Reason step. Do both answers say what you mean?`,
+    example: `The petition would say the Respondent committed ${lower(what)} without giving it as a reason for filing.` }),
+  dvNoActs: () => ({ kind: "question", src: [src(2)],
+    text: "Domestic or family violence is selected on the Filing Reason step, but none of the acts listed under it is checked here. Do both answers say what you mean?",
+    example: "The petition would give domestic or family violence as a reason without checking any of the acts that the court’s instructions list under it: physical harm, fear of physical harm, forced sexual activity, or animal cruelty." }),
+  dvActNotReason: (subject, plural) => ({ kind: "question", src: [src(2)],
+    text: `${subject} ${plural === true ? "are among" : "is one of"} the acts the court’s instructions list under domestic or family violence, which is not selected on the Filing Reason step. Do both answers say what you mean?`,
+    example: "With a family or household member as the Respondent, the petition would say an act listed under domestic or family violence happened without giving that as a reason for filing." }),
   notWitness: (i) => ({ kind: "question", src: [FORM, src(8, 9)], text: `Your name is not on the witness list for incident ${i}. Were you there? The form asks you to add your own name if you were present. If you were not there, the court’s instructions say an account from another person needs that person’s sworn affidavit, and that person must attend any hearing.` }),
   dateNotDate: (i, p) => ({ kind: "gap", src: [FORM, src(7)], text: `Incident ${i} gives the date as “${p}.” The form asks for a month and year, or a full date. The court’s instructions list allegations without a clear time, place, or acts as a common reason an emergency order is denied.` }),
   dateFuture: (i, p) => ({ kind: "question", src: [], text: `Incident ${i} has a date that has not happened yet (${p}). Is the date right?` }),

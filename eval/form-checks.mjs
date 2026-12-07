@@ -64,7 +64,30 @@ expect("relationship says stalking, filing reason does not",
 
 // Same choice on two steps
 expect("stalking on Filing Reason, not on Committed Acts",
-  ids(form({ reasons: ["stalking"], acts: ["fear"], incidents: [inc("10/14/2026", "My work"), inc("11/02/2026", "My home")] })), ["mismatch", "stalkingOk"]);
+  ids(form({ reasons: ["stalking"], acts: ["fear"], incidents: [inc("10/14/2026", "My work"), inc("11/02/2026", "My home")] })), ["reasonNotAct", "stalkingOk"]);
+expect("harassment on Committed Acts, not on Filing Reason",
+  ids(form({ reasons: ["sex"], acts: ["sex", "harassment"] })), ["actNotReason"]);
+const two = [inc("10/14/2026", "My work"), inc("11/02/2026", "My home")];
+const actsOnly = (o) => runChecks(form(o), TODAY).filter(r => r.step === "acts");
+expect("domestic violence as a reason, none of its six acts checked",
+  actsOnly({ reasons: ["dv", "stalking"], relGroup: "family", relLine: "dating", acts: ["stalking"], incidents: two }).map(r => r.id), ["dvNoActs"]);
+expect("each of the six acts alone answers it",
+  ["attempt", "threat", "harm", "fear", "sexual", "animal"].flatMap(a => actsOnly({ reasons: ["dv"], relGroup: "family", relLine: "spouse", acts: [a] }).map(r => `${a}:${r.id}`)), []);
+expect("not asked before Committed Acts is answered",
+  actsOnly({ reasons: ["dv"], relGroup: "family", relLine: "spouse" }).map(r => r.id), []);
+expect("a domestic violence act, a family relationship, and no domestic violence reason",
+  actsOnly({ reasons: ["stalking"], relGroup: "family", relLine: "dating", acts: ["harm", "stalking"], incidents: two }).map(r => r.id), ["dvActNotReason"]);
+expect("the same acts with a non-family relationship raise nothing",
+  actsOnly({ reasons: ["stalking"], relGroup: "nonfamily", relLine: "stalking", acts: ["fear", "stalking"], incidents: two }).map(r => r.id), []);
+expect("nor before the Relationship step is answered",
+  actsOnly({ reasons: ["stalking"], acts: ["fear", "stalking"], incidents: two }).map(r => r.id), []);
+const dvActText = (acts) => actsOnly({ reasons: ["stalking"], relGroup: "family", relLine: "dating", acts: [...acts, "stalking"], incidents: two })[0];
+expect("one act is named", [dvActText(["harm"]).text.startsWith("Caused physical harm is one of the acts")], [true]);
+expect("two acts are named", [dvActText(["harm", "fear"]).text.startsWith("Caused physical harm and fear of physical harm are among the acts")], [true]);
+expect("more than two are counted", [dvActText(["attempt", "threat", "harm", "fear"]).text.startsWith("4 of the boxes checked here are among the acts")], [true]);
+expect("the longest version stays within 70 words",
+  [["fear", "sexual"], ["attempt", "threat"]].map(a => dvActText(a)).filter(m => `${m.text} ${m.example}`.trim().split(/\s+/).length > 70).map(m => m.text), []);
+expect("the scenario puts the reason in lower case", [runChecks(form({ reasons: ["sex"], acts: ["fear"] }), TODAY)[0].example], ["The petition would give a sex offense as a reason for filing without saying the Respondent committed it."]);
 expect("no comparison before Committed Acts is answered",
   ids(form({ reasons: ["sex"] })), []);
 
@@ -141,7 +164,7 @@ expect("every message labelled Question asks one", all.filter(([, m]) => m.kind 
 expect("no message labelled Good to know or Looks complete asks a question", all.filter(([, m]) => (m.kind === "info" || m.kind === "ok") && m.text.includes("?")).map(([k]) => k), []);
 const withEg = [...Object.entries(FORM_MESSAGES).map(([k, fn]) => [k, fn(1, "example", "example")]), ...Object.entries(FORM_HELP)].filter(([, m]) => m.example);
 expect("a message with a scenario also names a source", withEg.filter(([, m]) => !m.src.length).map(([k]) => k), []);
-expect("messages that carry a scenario so far (Filing Reason, Respondent, Relationship)", withEg.map(([k]) => k), ["harassmentOnly", "dvNotFamily", "dvAlsoNotFamily", "respondentId", "harassmentNoAddress", "noAddress", "respondentMinor", "twoPeople", "countyLive"]);
+expect("messages that carry a scenario so far (Filing Reason, Respondent, Relationship, Committed Acts)", withEg.map(([k]) => k), ["harassmentOnly", "dvNotFamily", "dvAlsoNotFamily", "reasonNotAct", "actNotReason", "dvNoActs", "dvActNotReason", "respondentId", "harassmentNoAddress", "noAddress", "respondentMinor", "twoPeople", "countyLive"]);
 
 console.log(failed ? `\n${failed} failed` : "\nall passed");
 process.exit(failed ? 1 : 0);

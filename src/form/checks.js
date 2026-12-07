@@ -53,6 +53,8 @@ export function parseIncidentDate(text){
 }
 
 const norm = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+// The six Committed Acts boxes that the court's instructions list under domestic or family violence (PO-0102 p. 2)
+const DV_ACTS = { attempt: "attempted physical harm", threat: "threatened physical harm", harm: "caused physical harm", fear: "fear of physical harm", sexual: "forced sexual activity", animal: "animal cruelty" };
 const NAMED = { stalking: "Stalking", sex: "A sex offense", harassment: "Repeated acts of harassment" };
 
 export function runChecks(form, today = new Date()){
@@ -96,11 +98,20 @@ export function runChecks(form, today = new Date()){
     add("mismatch", "relationship", M.mismatch(NAMED[nonfamilyLine], "Relationship", "Filing Reason"));
   }
 
-  // Committed Acts: the same three choices appear on Filing Reason and are compared once both steps have answers.
+  // Committed Acts: compared with Filing Reason once both steps have answers.
   if (reasons.size && acts.size){
     for (const key of Object.keys(NAMED)){
-      if (reasons.has(key) && !acts.has(key)) add("mismatch", "acts", M.mismatch(NAMED[key], "Filing Reason", "Committed Acts"));
-      if (acts.has(key) && !reasons.has(key)) add("mismatch", "acts", M.mismatch(NAMED[key], "Committed Acts", "Filing Reason"));
+      if (reasons.has(key) && !acts.has(key)) add("reasonNotAct", "acts", M.reasonNotAct(NAMED[key]));
+      if (acts.has(key) && !reasons.has(key)) add("actNotReason", "acts", M.actNotReason(NAMED[key]));
+    }
+    // Domestic or family violence has no box of its own here. It is compared through its six acts.
+    const dvActs = Object.keys(DV_ACTS).filter(k => acts.has(k)).map(k => DV_ACTS[k]);
+    if (reasons.has("dv") && !dvActs.length) add("dvNoActs", "acts", M.dvNoActs());
+    // The reverse is asked only when the relationship is family or household: a stalking petition
+    // against someone else can fairly check "placed me in fear of physical harm".
+    if (!reasons.has("dv") && form.relGroup === "family" && dvActs.length){
+      const subject = dvActs.length > 2 ? `${dvActs.length} of the boxes checked here` : dvActs.join(" and ");
+      add("dvActNotReason", "acts", M.dvActNotReason(subject.replace(/^./, c => c.toUpperCase()), dvActs.length > 1));
     }
   }
 

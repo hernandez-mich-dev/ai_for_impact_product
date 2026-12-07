@@ -171,6 +171,8 @@ const PAGE_EXAMPLES = {
   acts: [
     ["missing", "Stalking not ticked here", () => base(s => { s.acts = new Set(["fear"]); })],
     ["extra", "Harassment ticked only here", () => base(s => { s.acts.add("harassment"); })],
+    ["dvnone", "Domestic violence, none of its acts", () => base(s => { s.reasons = new Set(["dv", "stalking"]); s.relGroup = "family"; s.relLine = "dating"; s.acts = new Set(["stalking"]); })],
+    ["dvact", "Family member, physical harm ticked", () => base(s => { s.relGroup = "family"; s.relLine = "dating"; s.acts = new Set(["harm", "stalking"]); })],
     CLEAN
   ],
   incidents: [
