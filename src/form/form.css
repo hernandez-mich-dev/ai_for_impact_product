@@ -211,3 +211,11 @@ body[data-checks="on"] .only-off, body[data-checks="off"] .only-on{ display:none
 @media (max-width:860px){ .pc-note{ margin-left:0 } }
 /* The scenario line inside a message or help line */
 .flag .eg, .pc-note .eg{ margin-top:8px }
+/* Demo strip, second row: fictional answers for the page being shown */
+.demo-page{ flex:1 1 100%; min-width:0; max-width:100%; display:flex; align-items:center; gap:8px; font-size:13px; border-top:1px solid #3a4048; padding-top:6px }
+.demo-page[hidden]{ display:none }
+.demo-page > span{ color:var(--demo-accent); font-weight:700; white-space:nowrap }
+.demo-page .chips{ display:flex; flex-wrap:wrap; gap:6px; min-width:0 }
+.demo-page button{ font:inherit; font-size:13px; background:transparent; color:var(--demo-ink); border:1px solid #6b7480; border-radius:999px; padding:4px 10px; min-height:30px; cursor:pointer; white-space:nowrap }
+.demo-page button:hover{ border-color:var(--demo-accent) }
+@media (max-width:860px){ .demo-page .chips{ flex-wrap:nowrap; overflow-x:auto; padding-bottom:2px } }

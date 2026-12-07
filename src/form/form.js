@@ -142,6 +142,52 @@ const EXAMPLES = {
   })
 };
 
+/* Fictional answers for one page at a time. Each starts from the complete example above and changes
+   only what is needed to show one check on that page, so nothing else on the page is flagged. */
+const base = (change) => { const s = EXAMPLES.complete(); change?.(s); return s; };
+const harassmentBase = (change) => base(s => { s.reasons = new Set(["harassment"]); s.relLine = "harassment"; s.acts = new Set(["harassment"]); change?.(s); });
+const nextYear = () => `10/14/${new Date().getFullYear() + 1}`; // always in the future, whenever the demo is run
+const CLEAN = ["clean", "Nothing to flag", base];
+const PAGE_EXAMPLES = {
+  filing: [
+    ["harassment", "Harassment only", harassmentBase],
+    CLEAN
+  ],
+  respondent: [
+    ["noid", "No birth date or SSN", () => base(s => { s.respondent.dob = ""; })],
+    ["noaddress", "No address", () => base(s => { s.respondent.address = ""; })],
+    ["harassaddress", "Harassment only, no address", () => harassmentBase(s => { s.respondent.address = ""; })],
+    ["minor", "Under 18", () => base(s => { s.respondent.dob = "05/01/2012"; })],
+    ["two", "Two names", () => base(s => { s.respondent.first = "Morgan and Lee"; })],
+    ["same", "Same name as filer", () => base(s => { [s.respondent.first, s.respondent.last] = PETITIONER.split(" "); })],
+    CLEAN
+  ],
+  relationship: [
+    ["dv", "Domestic violence, not family", () => base(s => { s.reasons = new Set(["dv"]); s.relLine = "harassment"; s.acts = new Set(["harm"]); })],
+    ["mismatch", "Stalking here, not on Filing Reason", () => base(s => { s.reasons = new Set(["sex"]); s.acts = new Set(["sex"]); })],
+    CLEAN
+  ],
+  acts: [
+    ["missing", "Stalking not ticked here", () => base(s => { s.acts = new Set(["fear"]); })],
+    ["extra", "Harassment ticked only here", () => base(s => { s.acts.add("harassment"); })],
+    CLEAN
+  ],
+  incidents: [
+    ["one", "Stalking, one incident", () => base(s => { s.incidents.length = 1; })],
+    ["harassone", "Harassment, one incident", () => harassmentBase(s => { s.incidents.length = 1; })],
+    ["nodate", "Date is not a date", () => base(s => { s.incidents[0].date = "last month"; })],
+    ["future", "Date in the future", () => base(s => { s.incidents[1].date = nextYear(); })],
+    ["witness", "Filer not a witness", () => base(s => { s.incidents[0].witnesses = [{ name: "Dana Whitfield", self: false }]; })],
+    ["same", "Same date and place twice", () => base(s => { s.incidents[1].date = s.incidents[0].date; s.incidents[1].place = s.incidents[0].place; })],
+    CLEAN
+  ],
+  relief: [
+    ["unnamed", "Protected person not named", () => base(s => { s.relief.delete("family"); })],
+    ["nobody", "Family item, no one marked", () => base(s => { s.household[0].protected = false; })],
+    CLEAN
+  ]
+};
+
 /* ------------------------------------------------- the form's own rules */
 // What the court's form enforces today: required items are filled in. Nothing more.
 function formErrors(id){
@@ -348,8 +394,16 @@ function renderNav(){
 // Full redraw of the step. Lighter updates (a ticked box) call refreshSide() so focus is not lost.
 function render(){
   $("stepBody").innerHTML = RENDER[step]();
+  renderPageExamples();
   refreshSide();
   renderNav();
+}
+/* The demo strip's second row: fictional answers for the page being shown. */
+function renderPageExamples(){
+  const list = PAGE_EXAMPLES[step];
+  const el = $("pageExamples");
+  el.hidden = !list;
+  el.innerHTML = !list ? "" : `<span>This page:</span><div class="chips">${list.map(([key, label]) => `<button type="button" data-page-example="${key}">${esc(label)}</button>`).join("")}</div>`;
 }
 function refreshSide(){
   // The court's fixed harassment notice shows with the checks off; with them on, Petition Check shows it only when it applies.
@@ -420,6 +474,15 @@ document.querySelectorAll("[data-example]").forEach(b => b.addEventListener("cli
   tried.clear(); go("filing");
   toast(key === "clear" ? "Form cleared" : "Fictional answers loaded");
 }));
+
+$("pageExamples").addEventListener("click", e => {
+  const key = e.target.closest("[data-page-example]")?.dataset.pageExample;
+  const found = key && PAGE_EXAMPLES[step]?.find(([k]) => k === key);
+  if (!found) return;
+  state = found[2]();
+  tried.clear(); render(); // stays on this page
+  toast(`Loaded: ${found[1]}`);
+});
 
 /* ------------------------------------------------------ incident dialog */
 const dlg = $("incDlg");
