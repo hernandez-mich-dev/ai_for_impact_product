@@ -221,7 +221,7 @@ expect("every message labelled Question asks one", all.filter(([, m]) => m.kind 
 expect("no message labelled Good to know or Count met asks a question", all.filter(([, m]) => (m.kind === "info" || m.kind === "ok") && m.text.includes("?")).map(([k]) => k), []);
 const withEg = [...Object.entries(FORM_MESSAGES).map(([k, fn]) => [k, fn(1, "example", "example")]), ...Object.entries(FORM_HELP)].filter(([, m]) => m.example);
 expect("a message with a scenario also names a source", withEg.filter(([, m]) => !m.src.length).map(([k]) => k), []);
-expect("messages that carry a scenario so far (every page)", withEg.map(([k]) => k), ["stalkingFew", "harassmentOne", "notWitness", "notWitnessAny", "seeAttachment", "privateDetails", "dateNotDate", "sameDatePlace", "protectedNotInRelief", "reliefNoProtected", "reliefHarassmentOnly", "reliefHearing", "harassmentOnly", "dvNotFamily", "dvAlsoNotFamily", "relNotReason", "noCharges", "reasonNotAct", "actNotReason", "dvNoActs", "dvActNotReason", "respondentId", "harassmentNoAddress", "noAddress", "respondentMinor", "twoPeople", "countyLive"]);
+expect("messages that carry a scenario so far (every page)", withEg.map(([k]) => k), ["stalkingFew", "harassmentOne", "notWitness", "notWitnessAny", "seeAttachment", "privateDetails", "dateDiffers", "placesElsewhere", "dateNotDate", "sameDatePlace", "protectedNotInRelief", "reliefNoProtected", "reliefHarassmentOnly", "reliefHearing", "harassmentOnly", "dvNotFamily", "dvAlsoNotFamily", "relNotReason", "noCharges", "reasonNotAct", "actNotReason", "dvNoActs", "dvActNotReason", "respondentId", "harassmentNoAddress", "noAddress", "respondentMinor", "twoPeople", "countyLive"]);
 
 // Text checks: wording only. Whether they fire correctly is scored by eval/text-checks.mjs.
 const { runTextChecks } = await import("../src/form/text-checks.js");
@@ -230,6 +230,18 @@ expect("private details: one message for the incident", worst.map(r => `${r.id}#
 expect("private details: the longest version stays within 70 words", [`${worst[0].text} ${worst[0].example}`.trim().split(/\s+/).length <= 70], [true]);
 expect("private details: the Social Security number is masked", [worst[0].text.includes("123-45-6789"), worst[0].text.includes("***-**-6789")], [false, true]);
 expect("private details: quotes what it saw", worst[0].seen, ["***-**-6789", "260-555-0142", "1420 Oak Street, Apt 3"]);
+const inPlace = runTextChecks(form({ incidents: [{ ...inc("10/14/2026", "My sister’s house, 260-555-0142"), details: "He stood outside for an hour." }] }));
+expect("private details: a number in the Place box is said to be in the Place box", [inPlace[0].from, inPlace[0].text.startsWith("Incident 1’s Place box includes")], ["Place box", true]);
+const longDate = runTextChecks(form({ incidents: [{ ...inc("on or about 10/14/2026", "My work"), details: "On the 24th of September, 2026, he came to my job. On October 3, 2026 he came back." }] }));
+expect("date differs: one question on the incident, quoting the first date", longDate.map(r => `${r.id}#${r.incident}:${r.kind}:${r.seen.join("|")}`), ["dateDiffers#1:question:24th of September, 2026"]);
+expect("date differs: repeats the date box as typed", [longDate[0].text.includes("date box says on or about 10/14/2026,")], [true]);
+expect("date differs: the longest version stays within 70 words", [`${longDate[0].text} ${longDate[0].example}`.trim().split(/\s+/).length <= 70], [true]);
+const away = runTextChecks(form({ county: "St. Joseph", countyReasons: ["happened"], incidents: [inc("10/14/2026", "My mother’s house, Vanderburgh County"), inc("11/02/2026", "A parking garage in Louisville, Kentucky")] }));
+expect("places elsewhere: one question about the whole petition, echoed on Filing Reason", away.map(r => `${r.id}:${r.kind}:${r.step}:${r.also}:${r.incident}`), ["placesElsewhere:question:incidents:filing:undefined"]);
+expect("places elsewhere: quotes what it saw", away[0].seen, ["Vanderburgh County", "Louisville, Kentucky"]);
+expect("places elsewhere: the longest version stays within 70 words", [`${away[0].text} ${away[0].example}`.trim().split(/\s+/).length <= 70], [true]);
+expect("places elsewhere: silent when the county reason is not the incidents", runTextChecks(form({ county: "Allen", countyReasons: ["live"], incidents: [inc("10/14/2026", "Marion County")] })).map(r => r.id), []);
+expect("every text message says which box it read", [inPlace, longDate, away, worst].flat().filter(r => !r.from || !r.fromText).map(r => r.id), []);
 expect("text checks say nothing about a plain description", runTextChecks(form({ incidents: [inc("10/14/2026", "My work")] })).map(r => r.id), []);
 console.log(failed ? `\n${failed} failed` : "\nall passed");
 process.exit(failed ? 1 : 0);

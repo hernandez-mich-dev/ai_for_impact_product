@@ -100,9 +100,15 @@ export const FORM_MESSAGES = {
     text: "The relief item that names family or household members is checked, but no one on the Household Members step is marked “Needs Protected,” so the item lists no names. People not named there are not protected by the order. Do both answers say what you mean?",
     example: "If the order is granted as filled in, you would be the only person it protects, because no family or household member is named." }),
   /* Text checks (text-checks.js). These read the description, so each one quotes what it saw. */
-  privateDetails: (i, seen) => ({ kind: "info", src: [src(8)],
-    text: `Incident ${i}’s description includes what looks like ${seen}. The petition is public, and the Respondent gets a copy if an order is granted or a hearing is set.`,
+  privateDetails: (i, seen, where = "description") => ({ kind: "info", src: [src(8)],
+    text: `Incident ${i}’s ${where} includes what looks like ${seen}. The petition is public, and the Respondent gets a copy if an order is granted or a hearing is set.`,
     example: "If this is something the Respondent does not know, such as where you are staying now, they would see it in their copy." }),
+  dateDiffers: (i, box, seen) => ({ kind: "question", src: [FORM],
+    text: `Incident ${i}’s date box says ${box}, and its description mentions ${seen}. The form asks for each incident’s date, which can be approximate. Is the date in the box the one you mean?`,
+    example: "If both are one event, the petition would give two dates for it. If they are two events, the form asks for each as its own incident." }),
+  placesElsewhere: (county, seen, n) => ({ kind: "question", src: [pet("paragraph 5")],
+    text: `The Filing Reason step says the incidents happened in ${county} County, and ${n === 1 ? "the incident’s Place box names" : "every incident’s Place box names"} somewhere else (${seen}). Did ${n === 1 ? "it" : "any of them"} happen in ${county} County?`,
+    example: "If not, the petition would give a reason for filing here that the places listed do not show. The form’s other two reasons are that you live in the county or the Respondent does." }),
   sameDatePlace: (a, b, basis) => ({ kind: "question", src: [basis === "stalking" ? src(3) : src(2)],
     text: `Incidents ${a} and ${b} have the same date and place${basis === "stalking" ? `. ${STALKING_RULE}` : ", and repeated acts of harassment is the only reason selected."} Are they two separate incidents?`,
     example: "If one event was entered twice, the petition describes one incident, not two." })

@@ -2,6 +2,7 @@ import "./form.css";
 import { esc, toast } from "../util.js";
 import { initSafeExit } from "../safe-exit.js";
 import { runTextChecks } from "./text-checks.js";
+import { COUNTIES } from "./places.js";
 import { runChecks } from "./checks.js";
 import { KIND_LABEL, FORM_HELP } from "./messages.js";
 
@@ -14,7 +15,6 @@ import { KIND_LABEL, FORM_HELP } from "./messages.js";
    ================================================================ */
 const PETITIONER = "Jordan Avery"; // fictional account holder for the demo
 
-const COUNTIES = "Adams,Allen,Bartholomew,Benton,Blackford,Boone,Brown,Carroll,Cass,Clark,Clay,Clinton,Crawford,Daviess,Dearborn,Decatur,DeKalb,Delaware,Dubois,Elkhart,Fayette,Floyd,Fountain,Franklin,Fulton,Gibson,Grant,Greene,Hamilton,Hancock,Harrison,Hendricks,Henry,Howard,Huntington,Jackson,Jasper,Jay,Jefferson,Jennings,Johnson,Knox,Kosciusko,LaGrange,Lake,LaPorte,Lawrence,Madison,Marion,Marshall,Martin,Miami,Monroe,Montgomery,Morgan,Newton,Noble,Ohio,Orange,Owen,Parke,Perry,Pike,Porter,Posey,Pulaski,Putnam,Randolph,Ripley,Rush,St. Joseph,Scott,Shelby,Spencer,Starke,Steuben,Sullivan,Switzerland,Tippecanoe,Tipton,Union,Vanderburgh,Vermillion,Vigo,Wabash,Warren,Warrick,Washington,Wayne,Wells,White,Whitley".split(",");
 
 // Question wording follows the court's form.
 const COUNTY_REASONS = [
@@ -189,6 +189,8 @@ const PAGE_EXAMPLES = {
     ["nowitness", "Filer at no incident", () => base(s => { s.incidents.forEach(inc => { inc.witnesses = [{ name: "Dana Whitfield", self: false }]; }); })],
     ["attach", "See Attachment, no file", () => base(s => { s.incidents[1].details = "See Attachment"; })],
     ["private", "Phone number in the description", () => base(s => { s.incidents[1].details += " Since then he keeps calling my new number, 260-555-0142."; })],
+    ["datediff", "Another date in the description", () => base(s => { s.incidents[1].details = "On November 12, 2026, he followed me from the bus stop to my building and waited outside for about an hour."; })],
+    ["elsewhere", "Places in another county", () => base(s => { s.incidents[0].place = "Parking lot outside my work, Marion County"; s.incidents[1].place = "Outside my apartment building, Marion County"; })],
     ["same", "Same date and place twice", () => base(s => { s.incidents[1].date = s.incidents[0].date; s.incidents[1].place = s.incidents[0].place; })],
     CLEAN
   ],
@@ -234,6 +236,7 @@ const stepCount = () => `${NUMBER_WORD[formSteps.length] || formSteps.length} st
 function answers(){
   const r = state.respondent;
   return {
+    county: state.county, countyReasons: [...state.countyReasons],
     reasons: [...state.reasons], relGroup: state.relGroup, relLine: state.relLine, acts: [...state.acts], incidents: state.incidents,
     household: state.household.map(h => ({ name: personName(h), protected: h.protected })),
     petitioner: PETITIONER,
@@ -321,15 +324,16 @@ function renderIncidents(){
   return `<h2>Incident Details</h2><hr>${tried.has("incidents") && state.incidents.length && formErrors("incidents").length ? errorBox("incidents") : ""}
     <p class="alert info">Using your own words, explain what happened, where it happened, when it happened, how it happened, and who was there.</p>
     <div class="inc-head"><h4>Incident(s) - (List each incident separately)</h4><button class="btn btn-default btn-xs" type="button" id="addInc"><span class="ic plus" aria-hidden="true">✚</span>Add Incident</button></div>
-    ${state.incidents.length ? `<hr>${cards}` : `<p class="alert danger">You must supply at least one incident.</p>`}`;
+    ${state.incidents.length ? `<hr>${textNotes.filter(m => !m.incident).map(textNote).join("")}${cards}` : `<p class="alert danger">You must supply at least one incident.</p>`}`;
 }
 const srcLine = (src) => src.length ? `<div class="src">Source: ${src.map(s => s.url ? `<a href="${s.url}" target="_blank" rel="noopener">${esc(s.label)}</a>` : esc(s.label)).join("; ")}</div>` : "";
 const egLine = (m) => m.example ? `<p class="eg"><strong>For example:</strong> ${esc(m.example)}</p>` : "";
 function flagList(list){
-  return `<ul class="flags">${list.map(m => `<li class="flag ${m.kind}"><span class="kind">${KIND_LABEL[m.kind]}${m.fromText ? " · from the description" : ""}</span><p>${esc(m.text)}</p>${egLine(m)}${srcLine(m.src)}</li>`).join("")}</ul>`;
+  return `<ul class="flags">${list.map(m => `<li class="flag ${m.kind}"><span class="kind">${KIND_LABEL[m.kind]}${m.fromText ? ` · from the ${m.from}` : ""}</span><p>${esc(m.text)}</p>${egLine(m)}${srcLine(m.src)}</li>`).join("")}</ul>`;
 }
-/* A text check's message, on the card of the incident whose description set it off. */
-const textNote = (m) => `<div class="pc-note only-text ${m.kind}"><span class="pc-tag">Petition Check · from this description · ${KIND_LABEL[m.kind]}</span><p>${esc(m.text)}</p>${egLine(m)}${srcLine(m.src)}</div>`;
+/* A text check's message: on the card of the incident whose text set it off, or above the cards
+   when it is about all of them. */
+const textNote = (m) => `<div class="pc-note only-text ${m.kind}"><span class="pc-tag">Petition Check · from ${m.incident ? "this" : "the"} ${m.from} · ${KIND_LABEL[m.kind]}</span><p>${esc(m.text)}</p>${egLine(m)}${srcLine(m.src)}</div>`;
 /* A help line of ours inside the court's form. Hidden when the checks are off. */
 const helpNote = (h) => `<div class="pc-note only-on"><span class="pc-tag">Petition Check</span><p>${esc(h.text)}</p>${egLine(h)}${srcLine(h.src)}</div>`;
 function renderSummary(){
