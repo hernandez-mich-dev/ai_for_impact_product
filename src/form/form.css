@@ -185,3 +185,17 @@ dialog textarea{ resize:vertical; min-height:160px }
   .btn{ min-height:38px }
 }
 .opts + .alert{ margin-top:16px }
+
+/* Household Members, Respondent and Relief steps */
+.card.pad20{ padding:20px }
+.people{ display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:10px }
+.card.person{ margin:0 }
+label.inline{ display:inline-flex; gap:8px; align-items:center; font-weight:700; cursor:pointer; margin-top:6px }
+label.inline input{ width:14px; height:14px; margin:0 }
+.grid3{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:15px 30px; margin-bottom:10px }
+.formstep .field + .field{ margin-top:0 }
+.mocknote{ font-size:12px; font-style:italic; color:#777; margin:6px 0 14px }
+.q.note{ font-size:14px; margin-top:0 }
+ol.names{ margin:2px 0 6px 60px; padding:0; font-weight:700 }
+ol.names:empty{ display:none }
+@media (max-width:860px){ .grid3{ grid-template-columns:1fr; gap:12px } ol.names{ margin-left:40px } }

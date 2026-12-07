@@ -9,7 +9,10 @@ import { FORM_MESSAGES as M } from "./messages.js";
      relGroup: "family" | "nonfamily" | "",                   Relationship
      relLine:  string,       for nonfamily: "stalking" | "sex" | "harassment"
      acts:     [string],     Committed Acts; includes "stalking" | "sex" | "harassment"
-     incidents: [{ date, place, details, witnesses: [{ name, self }] }]
+     incidents: [{ date, place, details, witnesses: [{ name, self }] }],
+     household: [{ name, protected }],                         Household Members
+     respondent: { name, dob, ssn, address },                  Respondent
+     relief:   [string]      Relief; "family" is the item that names family or household members
    }
    Each result: { id, step, kind, text, src, incident? }
    ================================================================ */
@@ -64,6 +67,14 @@ export function runChecks(form, today = new Date()){
   // Filing Reason
   if (harassmentOnly) add("harassmentOnly", "filing", M.harassmentOnly());
 
+  // Respondent: only once a name is entered, so an untouched step says nothing
+  const resp = form.respondent || {};
+  const has = (v) => !!String(v || "").trim();
+  if (has(resp.name)){
+    if (!has(resp.dob) && !has(resp.ssn)) add("respondentId", "respondent", M.respondentId());
+    if (harassmentOnly && !has(resp.address)) add("harassmentNoAddress", "respondent", M.harassmentNoAddress());
+  }
+
   // Relationship
   if (dvOnly && form.relGroup === "nonfamily") add("dvNotFamily", "relationship", M.dvNotFamily());
   if (nonfamilyLine && reasons.size && !reasons.has(nonfamilyLine)){
@@ -102,6 +113,17 @@ export function runChecks(form, today = new Date()){
       const samePlace = norm(incidents[a].place) && norm(incidents[a].place) === norm(incidents[b].place);
       if ((sameDate || sameText) && samePlace) add("sameDatePlace", "incidents", M.sameDatePlace(a + 1, b + 1, stalking ? "stalking" : "harassment"), b + 1);
     }
+  }
+
+  // Relief: the item that names family or household members, against who is marked on Household Members
+  const relief = new Set(form.relief || []);
+  if (relief.size){
+    const names = (form.household || []).filter(h => h.protected).map(h => h.name);
+    if (names.length && !relief.has("family")){
+      const list = names.length > 2 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names.join(" and ");
+      add("protectedNotInRelief", "relief", M.protectedNotInRelief(list, names.length > 1));
+    }
+    if (!names.length && relief.has("family")) add("reliefNoProtected", "relief", M.reliefNoProtected());
   }
   return out;
 }

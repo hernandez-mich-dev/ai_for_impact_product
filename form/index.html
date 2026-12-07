@@ -99,6 +99,28 @@
   </form>
 </dialog>
 
+<dialog id="hhDlg" aria-labelledby="hhDlgH">
+  <form method="dialog" id="hhForm" novalidate>
+    <div class="modal-header"><h3 id="hhDlgH">New Household Member</h3></div>
+    <div class="modal-body">
+      <div class="dlg-row">
+        <div class="field"><label for="hhLast">Last Name <span class="req">*</span></label><input id="hhLast" type="text" autocomplete="off"></div>
+        <div class="field"><label for="hhFirst">First Name <span class="req">*</span></label><input id="hhFirst" type="text" autocomplete="off"></div>
+      </div>
+      <div class="dlg-row">
+        <div class="field"><label for="hhDob">Birth Date</label><input id="hhDob" type="text" placeholder="MM/DD/YYYY" autocomplete="off"></div>
+        <div class="field"><label for="hhAge">Age <span class="req">*</span></label><input id="hhAge" type="text" inputmode="numeric" maxlength="3" autocomplete="off"></div>
+      </div>
+      <label class="inline"><input type="checkbox" id="hhProtected"> Needs Protected</label>
+      <p class="alert danger" id="hhErr" hidden>Last Name, First Name and Age are required.</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-default" type="submit" id="hhOk"><span class="ic ok" aria-hidden="true">✔</span>OK</button>
+      <button class="btn btn-default" type="button" id="hhCancel"><span class="ic no" aria-hidden="true">✖</span>Cancel</button>
+    </div>
+  </form>
+</dialog>
+
 <div class="toast" id="toast" role="status"></div>
 <script type="module" src="/src/form/form.js"></script>
 </body>

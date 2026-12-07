@@ -7,7 +7,8 @@ const TODAY = new Date(2026, 11, 7); // Dec 7, 2026, fixed so the future-date ca
 const me = { name: "Jordan Avery", self: true };
 const other = { name: "Dana Whitfield", self: false };
 const inc = (date, place, witnesses = [me]) => ({ date, place, details: "(not read by these checks)", witnesses });
-const form = (o) => ({ reasons: [], relGroup: "", relLine: "", acts: [], incidents: [], ...o });
+const form = (o) => ({ reasons: [], relGroup: "", relLine: "", acts: [], incidents: [], household: [], respondent: {}, relief: [], ...o });
+const kid = { name: "Riley Avery", protected: true };
 
 let failed = 0;
 function expect(name, got, want){
@@ -79,12 +80,36 @@ expect("same date and place when stalking is selected",
 expect("same date and place does not matter for domestic violence",
   ids(form({ reasons: ["dv"], relGroup: "family", relLine: "spouse", acts: ["harm"], incidents: [inc("10/14/2026", "Our kitchen"), inc("10/14/2026", "Our kitchen")] })), []);
 
+// Respondent
+expect("respondent with no date of birth or Social Security number",
+  ids(form({ respondent: { name: "Morgan Hale" } })), ["respondentId"]);
+expect("respondent with a date of birth",
+  ids(form({ respondent: { name: "Morgan Hale", dob: "03/14/1988" } })), []);
+expect("respondent step not started says nothing",
+  ids(form({ reasons: ["harassment"], respondent: {} })), ["harassmentOnly"]);
+expect("harassment only and no address for the respondent",
+  ids(form({ reasons: ["harassment"], respondent: { name: "Morgan Hale", ssn: "000-00-0000" } })), ["harassmentOnly", "harassmentNoAddress"]);
+expect("harassment only with an address",
+  ids(form({ reasons: ["harassment"], respondent: { name: "Morgan Hale", ssn: "000-00-0000", address: "Fort Wayne, IN" } })), ["harassmentOnly"]);
+
+// Household Members against Relief
+expect("person marked Needs Protected, family relief item not checked",
+  ids(form({ household: [kid], relief: ["self", "contact"] })), ["protectedNotInRelief"]);
+expect("person marked Needs Protected, family relief item checked",
+  ids(form({ household: [kid], relief: ["self", "family"] })), []);
+expect("family relief item checked, nobody marked Needs Protected",
+  ids(form({ household: [{ name: "Riley Avery", protected: false }], relief: ["family"] })), ["reliefNoProtected"]);
+expect("no comparison before Relief is answered",
+  ids(form({ household: [kid] })), []);
+const three = runChecks(form({ household: [kid, { name: "Sam Avery", protected: true }, { name: "Lee Avery", protected: true }], relief: ["self"] }), TODAY)[0].text;
+expect("three names are joined in a sentence", [three.startsWith("Riley Avery, Sam Avery and Lee Avery are marked")], [true]);
+
 // Wording: no advice phrases in any message
 const samples = Object.entries(FORM_MESSAGES).map(([k, fn]) => [k, fn(1, "example", "example").text]);
 const advice = samples.filter(([, text]) => ADVICE_PHRASES.test(text)).map(([k]) => k);
 expect(`advice test on ${samples.length} messages`, advice, []);
 const noSource = Object.entries(FORM_MESSAGES).filter(([k, fn]) => !fn(1, "example", "example").src.length).map(([k]) => k);
-expect("only the plain consistency messages have no source", noSource, ["mismatch", "dateFuture"]);
+expect("only the plain consistency messages have no source", noSource, ["mismatch", "dateFuture", "protectedNotInRelief", "reliefNoProtected"]);
 
 console.log(failed ? `\n${failed} failed` : "\nall passed");
 process.exit(failed ? 1 : 0);
