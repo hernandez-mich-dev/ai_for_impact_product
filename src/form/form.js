@@ -300,7 +300,7 @@ function renderRelief(){
     ${g.title ? `<p class="q" id="q-relief${n}">${esc(g.title)} <em>(Check all which apply):</em></p>` : `<hr><p class="q note" id="q-relief${n}">${esc(g.note)}</p>`}
     <div class="opts" role="group" aria-labelledby="q-relief${n}">${g.items.map(([v, label]) =>
       `<label><input type="checkbox" name="relief" value="${v}" ${state.relief.has(v) ? "checked" : ""}><span>${esc(label)}</span></label>${
-        v === "family" ? `<ol class="names" id="reliefNames">${protectedNames.map(nm => `<li>${esc(nm)}</li>`).join("")}</ol>` : ""}`).join("")}</div>`;
+        v === "family" ? `<ol class="names" id="reliefNames" ${state.relief.has("family") ? "" : "hidden"}>${protectedNames.map(nm => `<li>${esc(nm)}</li>`).join("")}</ol>` : ""}`).join("")}</div>`;
   return `<h2>Requested Relief</h2><hr>${errorBox("relief")}${RELIEF.map(group).join("")}
     <p class="mocknote">Mock: the relief items are the ones shown in the court’s tutorial, without their detail fields.</p>`;
 }
@@ -359,7 +359,11 @@ const body = $("stepBody");
 body.addEventListener("change", e => {
   const t = e.target;
   if (t.id === "county") state.county = t.value;
-  else if (t.name === "relief") t.checked ? state.relief.add(t.value) : state.relief.delete(t.value);
+  else if (t.name === "relief"){
+    t.checked ? state.relief.add(t.value) : state.relief.delete(t.value);
+    // As on the court's page, the names appear only while the item is checked.
+    if (t.value === "family") $("reliefNames").hidden = !t.checked;
+  }
   else if (t.dataset.protect){
     state.household[+t.dataset.protect].protected = t.checked;
   }
