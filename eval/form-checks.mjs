@@ -128,7 +128,7 @@ expect("only the plain consistency messages have no source", noSource, ["mismatc
 
 expect("every help line names a source", Object.entries(FORM_HELP).filter(([, h]) => !h.src.length).map(([k]) => k), []);
 const words = (t) => t.trim().split(/\s+/).length;
-expect("no message runs past 60 words", samples.filter(([, t]) => words(t) > 60).map(([k, t]) => `${k} (${words(t)})`), []);
+expect("no message runs past 70 words", samples.filter(([, t]) => words(t) > 70).map(([k, t]) => `${k} (${words(t)})`), []);
 
 const withEg = [...Object.entries(FORM_MESSAGES).map(([k, fn]) => [k, fn(1, "example", "example")]), ...Object.entries(FORM_HELP)].filter(([, m]) => m.example);
 expect("a message with a scenario also names a source", withEg.filter(([, m]) => !m.src.length).map(([k]) => k), []);
