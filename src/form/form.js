@@ -164,6 +164,7 @@ const PAGE_EXAMPLES = {
   ],
   relationship: [
     ["dv", "Domestic violence, not family", () => base(s => { s.reasons = new Set(["dv"]); s.relLine = "harassment"; s.acts = new Set(["harm"]); })],
+    ["dvalso", "Domestic violence and stalking, not family", () => base(s => { s.reasons = new Set(["dv", "stalking"]); s.acts = new Set(["harm", "stalking"]); })],
     ["mismatch", "Stalking here, not on Filing Reason", () => base(s => { s.reasons = new Set(["sex"]); s.acts = new Set(["sex"]); })],
     CLEAN
   ],

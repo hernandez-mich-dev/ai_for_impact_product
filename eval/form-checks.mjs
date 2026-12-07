@@ -52,7 +52,13 @@ expect("harassment with another reason is not harassment alone",
 
 // Relationship
 expect("domestic violence only, not a family or household member",
-  ids(form({ reasons: ["dv"], relGroup: "nonfamily", relLine: "harassment", acts: ["harm"], incidents: [inc("10/14/2026", "My work")] })), ["dvNotFamily", "mismatch"]);
+  ids(form({ reasons: ["dv"], relGroup: "nonfamily", relLine: "harassment", acts: ["harm"], incidents: [inc("10/14/2026", "My work")] })), ["dvNotFamily"]);
+expect("domestic violence with stalking, not a family or household member",
+  ids(form({ reasons: ["dv", "stalking"], relGroup: "nonfamily", relLine: "stalking", acts: ["harm", "stalking"], incidents: [inc("10/14/2026", "My work"), inc("11/02/2026", "My home")] })), ["dvAlsoNotFamily", "stalkingOk"]);
+expect("domestic violence with stalking, relationship line names a third reason: both questions",
+  ids(form({ reasons: ["dv", "stalking"], relGroup: "nonfamily", relLine: "harassment", acts: ["harm", "stalking"], incidents: [inc("10/14/2026", "My work"), inc("11/02/2026", "My home")] })), ["dvAlsoNotFamily", "mismatch", "stalkingOk"]);
+expect("domestic violence with a family relationship raises nothing",
+  ids(form({ reasons: ["dv", "stalking"], relGroup: "family", relLine: "dating", acts: ["harm", "stalking"], incidents: [inc("10/14/2026", "My work"), inc("11/02/2026", "My home")] })), ["stalkingOk"]);
 expect("relationship says stalking, filing reason does not",
   ids(form({ reasons: ["sex"], relGroup: "nonfamily", relLine: "stalking", acts: ["sex"], incidents: [inc("10/14/2026", "My work"), inc("11/02/2026", "My home")] })), ["mismatch", "stalkingOk"]);
 
@@ -132,7 +138,7 @@ expect("no message runs past 70 words", samples.filter(([, t]) => words(t) > 70)
 
 const withEg = [...Object.entries(FORM_MESSAGES).map(([k, fn]) => [k, fn(1, "example", "example")]), ...Object.entries(FORM_HELP)].filter(([, m]) => m.example);
 expect("a message with a scenario also names a source", withEg.filter(([, m]) => !m.src.length).map(([k]) => k), []);
-expect("messages that carry a scenario so far (Filing Reason, Respondent, Relationship)", withEg.map(([k]) => k), ["harassmentOnly", "dvNotFamily", "respondentId", "harassmentNoAddress", "noAddress", "respondentMinor", "twoPeople", "countyLive"]);
+expect("messages that carry a scenario so far (Filing Reason, Respondent, Relationship)", withEg.map(([k]) => k), ["harassmentOnly", "dvNotFamily", "dvAlsoNotFamily", "respondentId", "harassmentNoAddress", "noAddress", "respondentMinor", "twoPeople", "countyLive"]);
 
 console.log(failed ? `\n${failed} failed` : "\nall passed");
 process.exit(failed ? 1 : 0);

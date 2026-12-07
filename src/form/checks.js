@@ -87,8 +87,12 @@ export function runChecks(form, today = new Date()){
   }
 
   // Relationship
-  if (dvOnly && form.relGroup === "nonfamily") add("dvNotFamily", "relationship", M.dvNotFamily());
-  if (nonfamilyLine && reasons.size && !reasons.has(nonfamilyLine)){
+  const dvNotFamily = dvOnly && form.relGroup === "nonfamily";
+  if (dvNotFamily) add("dvNotFamily", "relationship", M.dvNotFamily());
+  else if (reasons.has("dv") && form.relGroup === "nonfamily") add("dvAlsoNotFamily", "relationship", M.dvAlsoNotFamily());
+  // The line under "not a family or household member" against Filing Reason. Left out when the message
+  // above already covers the same two answers, so one pair of answers gets one message.
+  if (!dvNotFamily && nonfamilyLine && reasons.size && !reasons.has(nonfamilyLine)){
     add("mismatch", "relationship", M.mismatch(NAMED[nonfamilyLine], "Relationship", "Filing Reason"));
   }
 
