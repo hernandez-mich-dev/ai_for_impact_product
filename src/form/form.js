@@ -1,6 +1,7 @@
 import "./form.css";
 import { esc, toast } from "../util.js";
 import { initSafeExit } from "../safe-exit.js";
+import { runTextChecks } from "./text-checks.js";
 import { runChecks } from "./checks.js";
 import { KIND_LABEL, FORM_HELP } from "./messages.js";
 
@@ -117,6 +118,7 @@ function emptyState(){
 }
 let state = emptyState();
 let checksOn = false;
+let textOn = false;      // the third position of the switch: also read the incident descriptions
 let step = "filing";
 const tried = new Set();   // steps where Next was pressed with required items missing
 let editing = -1;          // incident being edited in the dialog, or -1 for a new one
@@ -186,6 +188,7 @@ const PAGE_EXAMPLES = {
     ["witness", "Filer not a witness", () => base(s => { s.incidents[0].witnesses = [{ name: "Dana Whitfield", self: false }]; })],
     ["nowitness", "Filer at no incident", () => base(s => { s.incidents.forEach(inc => { inc.witnesses = [{ name: "Dana Whitfield", self: false }]; }); })],
     ["attach", "See Attachment, no file", () => base(s => { s.incidents[1].details = "See Attachment"; })],
+    ["private", "Phone number in the description", () => base(s => { s.incidents[1].details += " Since then he keeps calling my new number, 260-555-0142."; })],
     ["same", "Same date and place twice", () => base(s => { s.incidents[1].date = s.incidents[0].date; s.incidents[1].place = s.incidents[0].place; })],
     CLEAN
   ],
@@ -227,16 +230,20 @@ const formSteps = LIVE.filter(s => s !== "summary");
 const personName = h => `${h.first} ${h.last}`.trim();
 const NUMBER_WORD = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
 const stepCount = () => `${NUMBER_WORD[formSteps.length] || formSteps.length} steps`;
-function checks(){
+/* The answers as plain data, for both layers of checks. */
+function answers(){
   const r = state.respondent;
-  return runChecks({
+  return {
     reasons: [...state.reasons], relGroup: state.relGroup, relLine: state.relLine, acts: [...state.acts], incidents: state.incidents,
     household: state.household.map(h => ({ name: personName(h), protected: h.protected })),
     petitioner: PETITIONER,
     respondent: { name: `${r.first} ${r.last}`.trim(), middle: r.middle, dob: r.dob, ssn: r.ssn, address: r.address },
     relief: [...state.relief], hearingRelief: [...state.relief].filter(v => HEARING_RELIEF.has(v))
-  });
+  };
 }
+/* Field checks always; the text checks only in the third position of the switch. */
+const textChecks = () => runTextChecks(answers());
+const checks = () => [...runChecks(answers()), ...(textOn ? textChecks() : [])];
 
 /* ------------------------------------------------------------ rendering */
 const $ = id => document.getElementById(id);
@@ -283,12 +290,14 @@ function renderActs(){
     <div class="opts" role="group" aria-labelledby="q-acts">${optList("acts", "checkbox", ACTS, v => state.acts.has(v))}</div>`;
 }
 function renderIncidents(){
+  const textNotes = textChecks();   // drawn every time, shown only in the third position of the switch
   const cards = state.incidents.map((inc, i) => `
     <div class="card">
       <div class="card-title"><span>Incident ${i + 1} : ${esc(inc.date)} : ${esc(inc.place)}</span>
         <span class="tools"><button class="btn btn-default btn-xs" type="button" data-edit="${i}" title="Edit" aria-label="Edit incident ${i + 1}"><span class="ic edit" aria-hidden="true">✎</span></button><button class="btn btn-default btn-xs" type="button" data-remove="${i}" title="Remove" aria-label="Remove incident ${i + 1}"><span class="ic no" aria-hidden="true">✖</span></button></span></div>
       <div class="lbl">Incident Details:</div>
       <div class="details">${esc(inc.details)}</div>
+      ${textNotes.filter(m => m.incident === i + 1).map(textNote).join("")}
       <hr>
       <p class="alert warn">List the names of all of the people who were present during the incident. You must include your own name if you were present.</p>
       <div class="wit-head">
@@ -317,8 +326,10 @@ function renderIncidents(){
 const srcLine = (src) => src.length ? `<div class="src">Source: ${src.map(s => s.url ? `<a href="${s.url}" target="_blank" rel="noopener">${esc(s.label)}</a>` : esc(s.label)).join("; ")}</div>` : "";
 const egLine = (m) => m.example ? `<p class="eg"><strong>For example:</strong> ${esc(m.example)}</p>` : "";
 function flagList(list){
-  return `<ul class="flags">${list.map(m => `<li class="flag ${m.kind}"><span class="kind">${KIND_LABEL[m.kind]}</span><p>${esc(m.text)}</p>${egLine(m)}${srcLine(m.src)}</li>`).join("")}</ul>`;
+  return `<ul class="flags">${list.map(m => `<li class="flag ${m.kind}"><span class="kind">${KIND_LABEL[m.kind]}${m.fromText ? " · from the description" : ""}</span><p>${esc(m.text)}</p>${egLine(m)}${srcLine(m.src)}</li>`).join("")}</ul>`;
 }
+/* A text check's message, on the card of the incident whose description set it off. */
+const textNote = (m) => `<div class="pc-note only-text ${m.kind}"><span class="pc-tag">Petition Check · from this description · ${KIND_LABEL[m.kind]}</span><p>${esc(m.text)}</p>${egLine(m)}${srcLine(m.src)}</div>`;
 /* A help line of ours inside the court's form. Hidden when the checks are off. */
 const helpNote = (h) => `<div class="pc-note only-on"><span class="pc-tag">Petition Check</span><p>${esc(h.text)}</p>${egLine(h)}${srcLine(h.src)}</div>`;
 function renderSummary(){
@@ -390,7 +401,7 @@ function renderChecksPanel(){
     const groups = formSteps.map(s => [s, all.filter(m => m.step === s)]).filter(([, l]) => l.length);
     list = groups.length ? groups.map(([s, l]) => `<h5>${esc(STEP_NAME[s])}</h5>${flagList(l)}`).join("") : `<p class="none">Nothing to show for these answers.</p>`;
   } else {
-    const here = all.filter(m => m.step === step);
+    const here = all.filter(m => m.step === step && !m.fromText);   // text messages are on the incident cards
     // Messages that compare a later step with this one are shown here too, under the name of that step.
     const echoed = formSteps.map(s => [s, all.filter(m => m.also === step && m.step === s)]).filter(([, l]) => l.length);
     list = here.length || echoed.length
@@ -433,10 +444,12 @@ function renderPageExamples(){
 function refreshSide(){
   // The court's fixed harassment notice shows with the checks off; with them on, Petition Check shows it only when it applies.
   document.body.dataset.checks = checksOn ? "on" : "off";
+  document.body.dataset.text = textOn ? "on" : "off";
   renderChecksPanel();
   renderStepList();
   $("abOff").setAttribute("aria-pressed", String(!checksOn));
-  $("abOn").setAttribute("aria-pressed", String(checksOn));
+  $("abOn").setAttribute("aria-pressed", String(checksOn && !textOn));
+  $("abText").setAttribute("aria-pressed", String(textOn));
 }
 function go(id){ step = id; render(); window.scrollTo({ top: 0 });  }
 
@@ -496,8 +509,9 @@ $("stepNav").addEventListener("click", e => {
   if (formErrors(step).length){ tried.add(step); render(); body.querySelector(".alert.danger")?.scrollIntoView({ block: "center" }); return; }
   tried.delete(step); go(LIVE[i + 1]);
 });
-$("abOff").addEventListener("click", () => { checksOn = false; refreshSide(); if (step === "summary") render(); });
-$("abOn").addEventListener("click", () => { checksOn = true; refreshSide(); if (step === "summary") render(); });
+$("abOff").addEventListener("click", () => { checksOn = false; textOn = false; refreshSide(); if (step === "summary") render(); });
+$("abOn").addEventListener("click", () => { checksOn = true; textOn = false; refreshSide(); if (step === "summary") render(); });
+$("abText").addEventListener("click", () => { checksOn = true; textOn = true; refreshSide(); if (step === "summary") render(); });
 document.querySelectorAll("[data-example]").forEach(b => b.addEventListener("click", () => {
   const key = b.dataset.example;
   state = key === "clear" ? emptyState() : EXAMPLES[key]();

@@ -221,7 +221,15 @@ expect("every message labelled Question asks one", all.filter(([, m]) => m.kind 
 expect("no message labelled Good to know or Count met asks a question", all.filter(([, m]) => (m.kind === "info" || m.kind === "ok") && m.text.includes("?")).map(([k]) => k), []);
 const withEg = [...Object.entries(FORM_MESSAGES).map(([k, fn]) => [k, fn(1, "example", "example")]), ...Object.entries(FORM_HELP)].filter(([, m]) => m.example);
 expect("a message with a scenario also names a source", withEg.filter(([, m]) => !m.src.length).map(([k]) => k), []);
-expect("messages that carry a scenario so far (every page)", withEg.map(([k]) => k), ["stalkingFew", "harassmentOne", "notWitness", "notWitnessAny", "seeAttachment", "dateNotDate", "sameDatePlace", "protectedNotInRelief", "reliefNoProtected", "reliefHarassmentOnly", "reliefHearing", "harassmentOnly", "dvNotFamily", "dvAlsoNotFamily", "relNotReason", "noCharges", "reasonNotAct", "actNotReason", "dvNoActs", "dvActNotReason", "respondentId", "harassmentNoAddress", "noAddress", "respondentMinor", "twoPeople", "countyLive"]);
+expect("messages that carry a scenario so far (every page)", withEg.map(([k]) => k), ["stalkingFew", "harassmentOne", "notWitness", "notWitnessAny", "seeAttachment", "privateDetails", "dateNotDate", "sameDatePlace", "protectedNotInRelief", "reliefNoProtected", "reliefHarassmentOnly", "reliefHearing", "harassmentOnly", "dvNotFamily", "dvAlsoNotFamily", "relNotReason", "noCharges", "reasonNotAct", "actNotReason", "dvNoActs", "dvActNotReason", "respondentId", "harassmentNoAddress", "noAddress", "respondentMinor", "twoPeople", "countyLive"]);
 
+// Text checks: wording only. Whether they fire correctly is scored by eval/text-checks.mjs.
+const { runTextChecks } = await import("../src/form/text-checks.js");
+const worst = runTextChecks(form({ respondent: { name: "Morgan Hale", address: "" }, incidents: [{ ...inc("10/14/2026", "My work"), details: "My SSN is 123-45-6789. He called 260-555-0142 and came to 1420 Oak Street, Apt 3." }] }));
+expect("private details: one message for the incident", worst.map(r => `${r.id}#${r.incident}`), ["privateDetails#1"]);
+expect("private details: the longest version stays within 70 words", [`${worst[0].text} ${worst[0].example}`.trim().split(/\s+/).length <= 70], [true]);
+expect("private details: the Social Security number is masked", [worst[0].text.includes("123-45-6789"), worst[0].text.includes("***-**-6789")], [false, true]);
+expect("private details: quotes what it saw", worst[0].seen, ["***-**-6789", "260-555-0142", "1420 Oak Street, Apt 3"]);
+expect("text checks say nothing about a plain description", runTextChecks(form({ incidents: [inc("10/14/2026", "My work")] })).map(r => r.id), []);
 console.log(failed ? `\n${failed} failed` : "\nall passed");
 process.exit(failed ? 1 : 0);

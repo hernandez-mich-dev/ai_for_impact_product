@@ -221,3 +221,7 @@ body[data-checks="on"] .only-off, body[data-checks="off"] .only-on{ display:none
 @media (max-width:860px){ .demo-page .chips{ flex-wrap:nowrap; overflow-x:auto; padding-bottom:2px } }
 /* The court's own line in the incident dialog */
 .dlg-note{ color:#a94442; font-weight:700; margin:0 0 6px }
+/* Text checks: the third position of the switch. Their messages sit on the incident's card. */
+body:not([data-text="on"]) .only-text{ display:none }
+.pc-note.only-text{ margin-left:0; background:#f4f8fb }
+.pc-note.only-text.gap{ border-left-color:var(--warn) }
