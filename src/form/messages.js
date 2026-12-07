@@ -18,13 +18,19 @@ const lower = (s) => String(s).replace(/^./, (c) => c.toLowerCase());
 const FORM = { label: "The form's own instruction on this step", url: null };
 const ic = (section, sub = "") => ({ label: `Indiana Code 34-26-5-${section}${sub}`, url: `https://iga.in.gov/laws/2025/ic/titles/34#34-26-5-${section}` });
 
-const STALKING_RULE = "The court’s instructions say stalking means two or more incidents.";
-const HARASSMENT_RULE = "The court’s instructions describe harassment as repeated or continuing contact.";
+const STALKING_RULE = "Stalking means a course of conduct of two or more incidents.";
+const HARASSMENT_RULE = "Harassment involves repeated or continuing contact.";
+const EACH_TIME = "If it happened more than once, the form asks for each time as its own incident.";
 
 export const FORM_MESSAGES = {
-  stalkingFew: (n) => ({ kind: "gap", src: [src(3)], text: `Stalking is selected. ${STALKING_RULE} This petition lists ${n === 0 ? "none yet." : "one. Is there another incident you have not listed?"}` }),
-  stalkingOk: (n) => ({ kind: "ok", src: [src(3)], text: `Stalking is selected. ${STALKING_RULE} This petition lists ${n}.` }),
-  harassmentOne: () => ({ kind: "question", src: [src(2, 3)], text: `Repeated acts of harassment is the only reason selected for this petition, and it lists one incident. ${HARASSMENT_RULE} Is there another incident you have not listed?` }),
+  // Incident Details. PO-0102 p. 3 has the two definitions; p. 7 and the top of p. 8 list the common reasons an ex parte order is denied.
+  stalkingFew: (n) => ({ kind: "gap", src: [src(3, 7), FORM],
+    text: `Stalking is selected, and this petition lists ${n === 0 ? "no incidents yet" : "one incident"}. ${STALKING_RULE}`,
+    example: `${EACH_TIME} Allegations that do not meet the definition of stalking are a common reason an immediate order is denied.` }),
+  stalkingOk: (n) => ({ kind: "ok", src: [src(3)], text: `Stalking is selected, and this petition lists ${n} incidents. ${STALKING_RULE}` }),
+  harassmentOne: () => ({ kind: "question", src: [src(2, 3), FORM],
+    text: `Repeated acts of harassment is the only reason selected, and this petition lists one incident. ${HARASSMENT_RULE} Is there another incident you have not listed?`,
+    example: `The petition would say the acts were repeated and describe one. ${EACH_TIME}` }),
   harassmentOnly: () => ({ kind: "info", src: [src(5), ic(9, "(b)")],
     text: "Harassment is the only reason selected. Petitions based on harassment alone require notice to the Respondent and a hearing within 30 days before any relief may be granted.",
     example: "If you need an order right away, this petition cannot give you one. No order can be issued until after the hearing, and the Respondent is told about the petition first." }),
@@ -48,8 +54,12 @@ export const FORM_MESSAGES = {
   dvActNotReason: (subject, plural) => ({ kind: "question", src: [src(2)],
     text: `${subject} ${plural === true ? "are among" : "is one of"} the acts the court’s instructions list under domestic or family violence, which is not selected on the Filing Reason step. Do both answers say what you mean?`,
     example: "With a family or household member as the Respondent, the petition would say an act listed under domestic or family violence happened without giving that as a reason for filing." }),
-  notWitness: (i) => ({ kind: "question", src: [FORM, src(8, 9)], text: `Your name is not on the witness list for incident ${i}. Were you there? The form asks you to add your own name if you were present. If you were not there, the court’s instructions say an account from another person needs that person’s sworn affidavit, and that person must attend any hearing.` }),
-  dateNotDate: (i, p) => ({ kind: "gap", src: [FORM, src(7)], text: `Incident ${i} gives the date as “${p}.” The form asks for a month and year, or a full date. The court’s instructions list allegations without a clear time, place, or acts as a common reason an emergency order is denied.` }),
+  notWitness: (i) => ({ kind: "question", src: [FORM, src(8, 9)],
+    text: `Your name is not on the witness list for incident ${i}. The form asks for your own name if you were present. Were you there?`,
+    example: "If you were not there and rely only on what someone else saw, that person’s sworn affidavit goes with the petition, and they testify at any hearing. A missing affidavit is a common reason an immediate order is denied." }),
+  dateNotDate: (i, p) => ({ kind: "gap", src: [FORM, src(7)],
+    text: `Incident ${i} gives the date as “${p}.” The form asks for a month and year or a full date, and the date can be approximate.`,
+    example: "If you do not remember the day, the form takes a month and year. Allegations without a clear time are a common reason an immediate order is denied." }),
   dateFuture: (i, p) => ({ kind: "question", src: [], text: `Incident ${i} has a date that has not happened yet (${p}). Is the date right?` }),
   respondentId: () => ({ kind: "info", src: [src(1, 8)],
     text: "No date of birth or Social Security number is entered for the Respondent. Without one, the order cannot go into the national Protection Order Registry. It is still in Indiana’s registry and valid in every state.",
@@ -81,7 +91,9 @@ export const FORM_MESSAGES = {
   reliefNoProtected: () => ({ kind: "question", src: [src(4, 9)],
     text: "The relief item for family or household members is checked, but no one on the Household Members step is marked “Needs Protected,” so the item lists no names. People not named there are not protected by the order. Do both answers say what you mean?",
     example: "If the order is granted as filled in, you would be the only person it protects, because no family or household member is named." }),
-  sameDatePlace: (a, b, basis) => ({ kind: "question", src: [src(basis === "stalking" ? 3 : 2, ...(basis === "stalking" ? [] : [3]))], text: `Incidents ${a} and ${b} have the same date and place. ${basis === "stalking" ? STALKING_RULE : HARASSMENT_RULE} Did these happen at different times?` })
+  sameDatePlace: (a, b, basis) => ({ kind: "question", src: [basis === "stalking" ? src(3) : src(2, 3)],
+    text: `Incidents ${a} and ${b} have the same date and place. ${basis === "stalking" ? STALKING_RULE : HARASSMENT_RULE} Are they two separate incidents?`,
+    example: "If one event was entered twice, the petition describes one incident, not two." })
 };
 
 /* Help lines: shown beside a question whatever the answers are. Not checks, so they are not counted. */
