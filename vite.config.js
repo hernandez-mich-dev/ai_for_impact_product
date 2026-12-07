@@ -6,7 +6,9 @@ export default defineConfig({
   base: "./",
   server: {
     port: 5173,
-    open: true
+    // The form demo stands alone on this branch, so the dev server opens it first.
+    // The petitioner page (/) and court page (/court/) are still built and reachable by address.
+    open: "/form/"
   },
   build: {
     // Three pages: the petitioner tool at /, the court triage queue at /court/ and the form demo at /form/
