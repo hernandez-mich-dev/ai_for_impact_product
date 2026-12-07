@@ -24,12 +24,12 @@ const rules = [...new Set([...CORPUS_RUNS.map(r => r.rule), ...SEEDED.map(c => c
 const report = [];
 for (const rule of rules){
   const runs = CORPUS_RUNS.filter(r => r.rule === rule).map(run => {
-    const expected = new Set(run.expected);
+    const expected = new Set(run.expected), either = new Set(run.either || []);
     const got = (c) => { const s = run.setup(c); return fires(baseForm(s.inc, s.form || {})).find(f => f.id === rule); };
     const fired = corpus.filter(got);
-    const wrong = fired.filter(c => !expected.has(c.id)).map(c => ({ ...c, seen: got(c).seen }));
+    const wrong = fired.filter(c => !expected.has(c.id) && !either.has(c.id)).map(c => ({ ...c, seen: got(c).seen }));
     const missed = [...expected].filter(id => !fired.some(c => c.id === id));
-    return { name: run.name, expected: expected.size, correct: fired.length - wrong.length, wrong, missed };
+    return { name: run.name, expected: expected.size, either: either.size, correct: fired.filter(c => expected.has(c.id)).length, wrong, missed };
   });
   const seeded = SEEDED.filter(c => c.rule === rule).map(c => ({ ...c, got: fires(baseForm(c.inc, c.form || {})).filter(f => f.id === rule) }));
   const yes = seeded.filter(c => c.fire === "yes"), no = seeded.filter(c => c.fire === "no");
@@ -49,7 +49,7 @@ out(`Clean corpus: ${corpus.length} paragraphs from the ${SET_A.length + SET_B.l
 out();
 out("| Rule | Corpus run | Wrong fires | Correct fires | Seeded cases caught | Look-alikes left alone | Gate |");
 out("| --- | --- | --- | --- | --- | --- | --- |");
-for (const r of report) r.runs.forEach((run, k) => out(`| ${k ? "" : r.rule} | ${run.name} | ${run.wrong.length} of ${corpus.length - run.expected} | ${run.correct} of ${run.expected} | ${k ? "" : `${r.caught.length} of ${r.yes.length}`} | ${k ? "" : `${r.no.length - r.lookalikeFires.length} of ${r.no.length}`} | ${k ? "" : r.pass ? "pass" : "HELD BACK"} |`));
+for (const r of report) r.runs.forEach((run, k) => out(`| ${k ? "" : r.rule} | ${run.name} | ${run.wrong.length} of ${corpus.length - run.expected - run.either} | ${run.correct} of ${run.expected} | ${k ? "" : `${r.caught.length} of ${r.yes.length}`} | ${k ? "" : `${r.no.length - r.lookalikeFires.length} of ${r.no.length}`} | ${k ? "" : r.pass ? "pass" : "HELD BACK"} |`));
 out();
 out(`Gate: at most ${WRONG_FIRE_LIMIT} wrong fire in each corpus run and no look-alike fired. Misses do not fail a rule; they are listed.`);
 for (const r of report){

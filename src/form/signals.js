@@ -146,6 +146,147 @@ export function elsewhere(placeText, county, { counties, stateNames, stateCodes 
   return code ? code[0] : null;
 }
 
+/* ---------------------------------------------------------------
+   Sentences, and phrase readers used by the two-signal rules.
+   Each reader returns the words it matched, or null / [] when it found nothing. A rule shows a
+   message only when a reader's match AND an answer on the form point the same way.
+   --------------------------------------------------------------- */
+export function sentences(text){
+  const src = String(text || ""), out = [];
+  let start = 0;
+  for (const end of [...[...src.matchAll(SENTENCE_END)].map(m => m.index + 1), src.length]){
+    if (src.slice(start, end).trim()) out.push({ text: src.slice(start, end).trim(), index: start });
+    start = end;
+  }
+  return out;
+}
+const alt = (words) => words.map(w => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
+
+/* Second-hand wording: someone else saw it or told the filer about it.
+   reported(sentence, { respondentWords, skipTellers }) -> the phrase, or null.
+   The teller is a noun ("my neighbor", "the security guard at my building") or a first name.
+   Left out on purpose: "he told me ..." and the Respondent's own name as the teller (that is the
+   Respondent speaking), a reported clause that is a threat ("told me he would ..."), and any
+   sentence where the filer also says what they saw themselves. */
+const FAMILY_TELLERS = ["mom", "mother", "dad", "father", "sister", "brother", "daughter", "son", "cousin", "aunt", "uncle", "grandmother", "grandma", "grandfather", "grandpa", "niece", "nephew", "kids", "kid", "children", "child"];
+const OTHER_TELLERS = ["coworker", "co-worker", "neighbor", "neighbour", "friend", "boss", "manager", "supervisor", "landlord", "landlady", "roommate", "teacher", "nurse", "security guard", "guard", "babysitter", "receptionist", "bartender", "pastor", "principal", "counselor", "caseworker"];
+const NOT_A_NAME = /^(?:He|She|They|It|I|We|You|On|In|At|Then|And|But|When|After|Before|Later|Someone|Somebody|People|Everyone|Nobody|No|One|The|A|An|My|His|Her|Their|Our|This|That|There|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)$/;
+const THREAT_NEXT = /^\s*(?:would|will|was going to|is going to|was gonna|is gonna|wants?|wanted|could|can|should|might|may|is coming|was coming|loves?|hates?|needs?|knows?|knew|['’](?:d|ll))\b/i;
+const SAW_MYSELF = /\bI\s+(?:also\s+|then\s+|personally\s+)?(?:saw|watched|heard\s+(?:him|her|them)|was\s+(?:there|home|inside|present)|looked|answered|opened)\b/i;
+const HEARSAY = /\b(?:I was told|I(?:['’]ve| have)? heard (?:that|from)|I (?:later |only |just )?(?:found out|learned)(?: later)? (?:that|from|about|through)|according to (?:my|a|an|the|his|her|[A-Z][a-z]+))\b/i;
+const ABSENT = /\bI (?:was not|wasn['’]?t) (?:there|home|present|around|in the house)\b|\bwhile I was (?:away|at work|out of town|out of state|gone|out)\b/i;
+export function reported(sentence, { respondentWords = [], skipTellers = [] } = {}){
+  const src = String(sentence || "");
+  if (SAW_MYSELF.test(src)) return null;
+  const who = `(?:he|she|they|${alt(["respondent", ...respondentWords])})`, whom = `(?:him|her|them|${alt(["respondent", ...respondentWords])})`;
+  const nouns = [...OTHER_TELLERS, ...FAMILY_TELLERS].filter(n => !skipTellers.includes(n));
+  const teller = `(?:(?:[Mm]y|[Aa]n?|[Tt]he|[Oo]ne of my|[Oo]ur|[Hh]is|[Hh]er)\\s+(?:[a-z’'-]+\\s+){0,2}?(?:${alt(nouns)})(?:,?\\s+[A-Z][a-z]+){0,2},?(?:\\s+(?:at|in|from|of|who|next|on|across)\\s+[^,.;]{1,40}?)?|[Ss]omeone|[Ss]omebody|[Pp]eople|([A-Z][a-z]+))`;
+  const told = `(?:told me|tells me|said|says|called (?:me )?to (?:say|tell me)|texted (?:me )?(?:to say|that)|let me know|informed me|messaged me|warned me)`;
+  const sawRe = new RegExp(`${teller}\\s+(?:also\\s+|later\\s+|then\\s+)?(?:saw|seen|noticed|spotted|watched|caught)\\s+${whom}\\b`);
+  const toldRe = new RegExp(`(${teller}\\s+(?:also\\s+|later\\s+|then\\s+|just\\s+)?${told})(?:\\s+that)?\\s+${who}\\b`, "i".replace("i", ""));
+  const notRespondent = (name) => !name || (!NOT_A_NAME.test(name) && !respondentWords.some(w => w.toLowerCase() === name.toLowerCase()));
+  // The Respondent must not be mentioned before the teller: "When I got home he was on my porch,
+  // and my neighbor said ..." is the filer's own account with a remark added.
+  const first = (m) => !new RegExp(`\\b(?:${who.slice(3, -1)}|him|her|them)\\b`, "i").test(src.slice(0, m.index));
+  let m = src.match(sawRe);
+  if (m && notRespondent(m[1]) && first(m)) return m[0].trim();
+  m = src.match(toldRe);
+  if (m && notRespondent(m[2]) && first(m) && !THREAT_NEXT.test(src.slice(m.index + m[0].length))) return m[1].trim();
+  m = src.match(HEARSAY) || src.match(ABSENT);
+  return m ? m[0].trim() : null;
+}
+export const FAMILY_TELLER_WORDS = FAMILY_TELLERS;
+
+/* A family or household relationship with the Respondent, said in the description.
+   relation(text, respondentWords) -> { text, kind: "partner" | "kin" } or null.
+   Counted only when the words are tied to the Respondent: next to the Respondent's name, in
+   "he is my ...", "he and I were married", or a "we" phrase ("we dated", "we broke up").
+   "my husband" or "my ex-husband" with no name is not counted: in a petition about someone else
+   that is a third person. Neither is "he said we dated", which is the Respondent's claim. */
+const PARTNER = "ex[- ]?husband|ex[- ]?wife|ex[- ]?boyfriend|ex[- ]?girlfriend|ex[- ]?spouse|ex[- ]?fianc[ée]e?|husband|wife|spouse|boyfriend|girlfriend|fianc[ée]e?|ex";
+const KIN = "brother|sister|father|mother|dad|mom|son|daughter|uncle|aunt|cousin|grandfather|grandmother|grandson|granddaughter|nephew|niece";
+const WE = /\b[Ww]e (?:dated|used to date|were dating|are dating|started dating|broke up|were married|are married|got married|have been married|got divorced|are divorced|divorced|have (?:a|one|two|three|four|\d+) (?:child|children|kids?|sons?|daughters?|bab(?:y|ies))(?: together| in common)|have (?:children|kids) together)\b/;
+export function relation(text, respondentWords = []){
+  const src = String(text || "");
+  const name = respondentWords.length ? `(?:${alt(respondentWords)})` : null;
+  const kind = (word) => (new RegExp(`^(?:${KIN})$`, "i").test(word) ? "kin" : "partner");
+  const tries = [
+    name && new RegExp(`\\b[Mm]y (${PARTNER}|${KIN}),? ${name}\\b`),
+    name && new RegExp(`\\b${name}(?: ${name})?,? (?:(?:who )?(?:is|was) )?my (${PARTNER}|${KIN})\\b(?!['’]s)`),
+    new RegExp(`\\b(?:[Hh]e|[Ss]he|[Tt]he [Rr]espondent)(?: is| was|['’]s) my (${PARTNER}|${KIN})\\b(?!['’]s)`),
+    new RegExp(`\\b(?:[Hh]e|[Ss]he${name ? `|${name}(?: ${name})?` : ""}) and I (?:dated|used to date|were dating|are dating|were married|are married|have been married|got married|got divorced|are divorced|broke up|have (?:a|one|two|three|\\d+) (?:child|children|kids?|sons?|daughters?))\\b`)
+  ].filter(Boolean);
+  for (const re of tries){ const m = src.match(re); if (m) return { text: m[0].trim(), kind: kind(m[1] || "") }; }
+  const we = src.match(WE);
+  if (!we) return null;
+  const claimed = /\b(?:said|says|claims?|claimed|thinks?|believes?|told \w+|tells \w+|telling \w+|pretends?|pretended|as if|like)\s+(?:that\s+)?$/i.test(src.slice(0, we.index));
+  const brokeUpSomething = /^broke up$/i.test(we[0].slice(3)) && /^\s+(?:the|a|an|that|their|his|her)\b/i.test(src.slice(we.index + we[0].length));
+  return claimed || brokeUpSomething ? null : { text: we[0], kind: "partner" };
+}
+
+/* An act said in plain words. act(sentence, respondentWords) -> { text, box } or null.
+   box "harm": the Respondent struck, choked, bit or stabbed the filer. box "animal": the Respondent
+   killed, beat or tortured a pet. Nothing is returned when the words between the Respondent and
+   the verb say it did not happen or has not happened yet (never, tried to, would, if ...). */
+const BODY = "face|head|eye|nose|mouth|lip|jaw|neck|throat|arm|wrist|hand|leg|stomach|chest|back|ribs?|shoulder|cheek|ear";
+const HARM = new RegExp(`\\b(?:hit|punched|slapped|kicked|choked|strangled|stabbed|beat|bit|burned|head-?butted|elbowed|kneed|backhanded|smacked|struck)\\s+(?:me|my (?:left |right )?(?:${BODY}))\\b(?! up\\b| to\\b)|\\bbroke my (?:nose|arm|wrist|ribs?|jaw|finger|tooth|hand|leg|collarbone)\\b`, "i");
+const ANIMAL = /\b(?:killed|beat|tortured|mutilated|shot|strangled|choked|poisoned|drowned|stabbed|kicked|stomped on|hung|hanged)\s+(?:my|our|the|his|her)\s+(?:[a-z]+\s+)?(?:dog|cat|puppy|kitten|pet|horse|bird|rabbit)\b/i;
+const NOT_DONE = /\b(?:never|not|tried|trying|attempted|threatened|threatens|would|will|gonna|going to|almost|nearly|wanted|wants|about to|if|unless|might|could|can|should)\b|n['’]t\b|['’](?:d|ll)\b/i;
+export function act(sentence, respondentWords = []){
+  const src = String(sentence || "");
+  const subject = new RegExp(`\\b(?:he|she|they|${alt(["respondent", ...respondentWords])})\\b`, "gi");
+  for (const [re, box] of [[ANIMAL, "animal"], [HARM, "harm"]]){
+    const m = src.match(re);
+    if (!m) continue;
+    const before = src.slice(0, m.index), last = [...before.matchAll(subject)].pop();
+    const between = last ? before.slice(last.index) : "";
+    if (!last || NOT_DONE.test(between) || /\bI\b/.test(between) || /\b(?:never|if|unless)\b/i.test(before)) continue;   // "he startled me and I hit my head"
+    return { text: m[0].trim(), box };
+  }
+  return null;
+}
+
+/* Words that say more than one event is in the description. repeats(sentence) -> phrase or null.
+   A count on its own ("14 texts", "hit me several times") is not one: that can be one event. */
+const LATER = /\bthe (?:next|following) (?:day|morning|night|evening|week|weekend|month)\b|\b(?:a|one|two|three|four|five|six|a few|several|a couple of|couple) (?:days?|weeks?|months?|nights?) later\b|\banother time\b|\bthe (?:day|night|week|month) before(?: that)?\b/i;
+const OFTEN = /\bon (?:several|many|multiple|numerous|other|two|three|four|different|separate) (?:other |different |separate )?occasions\b|\bevery (?:single )?(?:day|night|morning|evening|week|weekend)\b|\bdaily\b|\b(?:\d+|several|many|multiple|a few|at least \d+)(?:-\d+)? times (?:a|per|each|every|this|last|in the (?:past|last)|over the (?:past|last)) (?:day|week|month|year)\b|\bagain and again\b|\bover and over\b/i;
+const ONGOING = /\bfor (?:(?:the|about|over|almost|more than) )?(?:(?:past|last) )?(?:(?:a )?few |several |many |\d+ |two |three |four |five |six )?(?:days|weeks|months|years)\b/i;
+const KEEPS = /\b(?:has|have|had) been\b|\bkeeps?\b|\bkept\b/i;
+const NOT_YET = /\b(?:would|will|gonna|going to|if|unless|threatened|until)\b|['’]ll\b/i;
+export function repeats(sentence, respondentWords = []){
+  const src = String(sentence || "");
+  const anyone = new RegExp(`\\b(?:I|we|We|he|He|she|She|they|They|${alt(["Respondent", "respondent", ...respondentWords])})\\b`, "g");
+  const isRespondent = (word) => !/^(?:I|we)$/i.test(word);
+  const subjectBefore = (i) => [...src.slice(0, i).matchAll(anyone)].pop()?.[0];
+  const subjectAfter = (i) => src.slice(i).match(anyone)?.[0];
+  // "the next day", "two weeks later", "another time": the Respondent must be the one the clause is about
+  let m = src.match(LATER);
+  if (m){
+    const who = subjectAfter(m.index + m[0].length) || subjectBefore(m.index);
+    const after = src.slice(m.index);
+    if (who && isRespondent(who) && !BACKGROUND.test(after) && !NOT_YET.test(src.slice(0, m.index))) return m[0].trim();
+  }
+  // "every day", "over and over", "for months": said of something the Respondent does
+  m = src.match(OFTEN) || (KEEPS.test(src) ? src.match(ONGOING) : null);
+  if (m){
+    // The one doing it comes before the phrase ("he texts me every day"), or right after it when
+    // the phrase opens the sentence ("Every day he ..."). "My daughter cries every night" has neither.
+    const who = subjectBefore(m.index) || (m.index <= 3 ? subjectAfter(m.index + m[0].length) : null);
+    if (who && isRespondent(who) && !NOT_YET.test(src.slice(0, m.index))) return m[0].trim();
+  }
+  return null;
+}
+
+/* A household member named as the one an act or threat was aimed at.
+   aimedAt(sentence, firstName) -> the phrase ("threatened to take Riley") or null.
+   The name must come right after the verb, so "Riley saw him hit me" and "he hit me and Riley
+   called 911" are not counted. */
+export function aimedAt(sentence, firstName){
+  const re = new RegExp(`\\b(?:hit|punched|slapped|kicked|choked|grabbed|pushed|shoved|hurt|threatened|shook|dragged|spanked|whipped|burned|beat|screamed at|yelled at|swung at|kill|harm)\\s+(?:(?:to|my|our|son|daughter|baby|little|hurt|kill|take|hit|harm)\\s+){0,3}${alt([firstName])}\\b(?!['’]s)`);
+  const m = String(sentence || "").match(re);
+  return m ? m[0].trim() : null;
+}
+
 /* known(text, values) -> the values that appear in the text as whole words, ignoring case and
    punctuation. For looking up what the form already holds: a name, a place, an address. */
 const flat = (s) => ` ${String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()} `;

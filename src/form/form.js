@@ -190,6 +190,11 @@ const PAGE_EXAMPLES = {
     ["attach", "See Attachment, no file", () => base(s => { s.incidents[1].details = "See Attachment"; })],
     ["private", "Phone number in the description", () => base(s => { s.incidents[1].details += " Since then he keeps calling my new number, 260-555-0142."; })],
     ["datediff", "Another date in the description", () => base(s => { s.incidents[1].details = "On November 12, 2026, he followed me from the bus stop to my building and waited outside for about an hour."; })],
+    ["told", "Told by someone else", () => base(s => { s.incidents[0].details = "My coworker told me he was waiting by my car again after my shift ended."; })],
+    ["relword", "Relationship word", () => base(s => { s.incidents[1].details = "My ex-husband Morgan followed me from the bus stop to my building and waited outside for about an hour."; })],
+    ["actword", "Act not checked", () => base(s => { s.incidents[0].details += " He punched me in the arm when I tried to get past."; })],
+    ["member", "Household member named", () => base(s => { s.household.push({ last: "Avery", first: "Sam", dob: "", age: "6", protected: false }); s.incidents[1].details = "He grabbed Sam by the arm outside my apartment building and would not let go."; })],
+    ["several", "Two events in one box", () => base(s => { s.incidents.length = 1; s.incidents[0].details = "On October 14 he was waiting by my car when I finished my shift. The next day he followed me home."; })],
     ["elsewhere", "Places in another county", () => base(s => { s.incidents[0].place = "Parking lot outside my work, Marion County"; s.incidents[1].place = "Outside my apartment building, Marion County"; })],
     ["same", "Same date and place twice", () => base(s => { s.incidents[1].date = s.incidents[0].date; s.incidents[1].place = s.incidents[0].place; })],
     CLEAN

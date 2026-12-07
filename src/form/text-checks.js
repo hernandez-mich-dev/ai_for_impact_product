@@ -1,5 +1,5 @@
 import { FORM_MESSAGES as M } from "./messages.js";
-import { formats, within, dates, elsewhere } from "./signals.js";
+import { formats, within, dates, elsewhere, sentences, reported, relation, act, repeats, aimedAt, FAMILY_TELLER_WORDS } from "./signals.js";
 import { parseIncidentDate } from "./checks.js";
 import { COUNTIES, STATE_NAMES, STATE_CODES } from "./places.js";
 
@@ -23,7 +23,11 @@ import { COUNTIES, STATE_NAMES, STATE_CODES } from "./places.js";
      incident: number     the incident it belongs to; absent when it is about all of them
    ================================================================ */
 const PER_INCIDENT = 2;                       // at most this many text messages on one incident
-const PRIORITY = ["privateDetails", "dateDiffers"];   // shown first to last; later rules are added here in order
+// Shown first to last: safety, this incident's own fields, other pages, then the description itself.
+const PRIORITY = ["privateDetails", "dateDiffers", "secondHand", "relationWord", "actNotChecked", "householdNamed", "severalEvents"];
+const ACT_BOX = { harm: "the Respondent did cause physical harm to me", animal: "the Respondent committed an act of animal cruelty" };
+const KIN_LINES = ["blood", "marriage", "guardian", "ward", "custodian", "foster", "minor"];
+const same = (a, b) => String(a || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim() === String(b || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 const PLACES = { counties: COUNTIES, stateNames: STATE_NAMES, stateCodes: STATE_CODES };
 const DAY = 24 * 60 * 60 * 1000;
 const IT_HAPPENED = /^(?:this|it|that|the incident)\s+(?:all\s+)?(?:happened|occurred|took place|started|began)\b/i;   // "This happened on 10/24/2026."
@@ -41,7 +45,8 @@ export function runTextChecks(form){
 
   incidents.forEach((inc, i) => {
     const n = i + 1, here = [];
-    const add = (id, msg, seen, from = "description") => here.push({ id, step: "incidents", incident: n, fromText: true, seen, from, ...msg });
+    const add = (id, msg, seen, from = "description", also) => here.push({ id, step: "incidents", ...(also ? { also } : {}), incident: n, fromText: true, seen, from, ...msg });
+    const parts = sentences(inc.details);
 
     /* Rule 14, private details. A phone number or Social Security number in the description or the
        Place box, or a street address in the description. The Place box is where the form asks
@@ -82,6 +87,59 @@ export function runTextChecks(form){
         const seen = [forIncident[0].text];   // the first one is enough to ask the question
         add("dateDiffers", M.dateDiffers(n, String(inc.date).trim(), quoted(seen)), seen);
       }
+    }
+
+    /* Rules 3 and 8, second-hand wording against the witness list. Fires only when the filer's
+       own name is on this incident's witness list AND every sentence that mentions the
+       Respondent is told as what someone else saw or said (or says the filer was not there).
+       One sentence in the filer's own voice ("He punched me.") keeps it quiet. When the filer
+       is not on the list, the field check already asks, so this says nothing. */
+    const onList = (inc.witnesses || []).some(w => w.self || (form.petitioner && same(w.name, form.petitioner)));
+    if (onList){
+      const tellers = { respondentWords: nameWords, skipTellers: form.relGroup === "family" && KIN_LINES.includes(form.relLine) ? FAMILY_TELLER_WORDS : [] };
+      const about = parts.filter(p => aboutRespondent.test(p.text));
+      const told = about.map(p => reported(p.text, tellers));
+      if (about.length && told.every(Boolean)) add("secondHand", M.secondHand(n, told[0]), [told[0]]);
+    }
+
+    /* Rule 9, a relationship word against the Relationship step. Fires only when that step says
+       "not a family or household member" AND the description ties a partner or blood-relative
+       word to the Respondent. */
+    if (form.relGroup === "nonfamily"){
+      const rel = relation(inc.details, nameWords);
+      if (rel) add("relationWord", M.relationWord(n, rel.text, rel.kind === "kin"), [rel.text], "description", "relationship");
+    }
+
+    /* Rule 10, an act in plain words against an unchecked box. One way only: described but not
+       checked. Physical harm: the Respondent struck, choked, bit or stabbed the filer. Animal
+       cruelty: only when the Relationship step says family or household member, because that
+       box is worded around one. */
+    const acts = form.acts || [];
+    const said = parts.map(p => act(p.text, nameWords)).filter(Boolean)
+      .find(a => !acts.includes(a.box) && (a.box !== "animal" || form.relGroup === "family"));
+    if (said) add("actNotChecked", M.actNotChecked(n, said.text, ACT_BOX[said.box]), [said.text], "description", "acts");
+
+    /* Rule 12, a household member the description says an act or threat was aimed at, who is on
+       the Household Members step without "Needs Protected". */
+    for (const person of form.household || []){
+      const first = String(person.name || "").trim().split(/\s+/)[0] || "";
+      if (person.protected || first.length < 3 || nameWords.some(w => same(w, first))) continue;
+      const hit = parts.map(p => aimedAt(p.text, first)).find(Boolean);
+      if (hit){ add("householdNamed", M.householdNamed(n, hit, person.name), [hit], "description", "household"); break; }
+    }
+
+    /* Rule 4, more than one event in one box. Fires only when the count matters: stalking is
+       selected, or harassment is the only reason, and the petition lists one incident. The text
+       signal is two different dates for things the Respondent did, or words like "the next
+       day", "another time", "every day". */
+    const reasons = form.reasons || [];
+    const basis = reasons.includes("stalking") ? "stalking" : reasons.length === 1 && reasons[0] === "harassment" ? "harassment" : null;
+    if (basis && incidents.length === 1){
+      const days = dates(inc.details).filter(d => !d.context && (aboutRespondent.test(d.sentence) || IT_HAPPENED.test(d.sentence)));
+      const distinct = days.filter((d, k) => days.findIndex(e => e.month === d.month && e.day === d.day) === k);
+      const phrase = parts.filter(p => aboutRespondent.test(p.text)).map(p => repeats(p.text, nameWords)).find(Boolean);
+      const seen = distinct.length >= 2 ? distinct.slice(0, 2).map(d => d.text) : phrase ? [phrase] : null;
+      if (seen) add("severalEvents", M.severalEvents(n, quoted(seen), basis), seen);
     }
 
     here.sort((a, b) => PRIORITY.indexOf(a.id) - PRIORITY.indexOf(b.id));

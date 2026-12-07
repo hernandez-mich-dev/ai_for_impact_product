@@ -47,11 +47,29 @@ export const CORPUS_RUNS = [
     expected: [] },
   { rule: "dateDiffers", name: "date box says 10/14/2026 for every paragraph", setup: (c) => ({ inc: { details: c.text, date: "10/14/2026" } }),
     expected: Object.keys(INCIDENT_DATE).filter(id => INCIDENT_DATE[id] !== "10/14/2026") },
+  /* The five two-signal rules. The test form: stalking is the reason, "not a family or household
+     member", only the stalking act checked, one incident, and the filer on its witness list. The
+     expected lists were typed by hand from reading the 87 paragraphs:
+       secondHand     everything the paragraph says the Respondent did is what someone else saw or said
+       relationWord   the paragraph says the filer and the Respondent are or were partners, or have a child
+       actNotChecked  the paragraph says the Respondent struck, choked or bit the filer, or an injury is named
+       severalEvents  the paragraph holds more than one event; "either" marks paragraphs that can be read both ways */
+  { rule: "secondHand", name: "paragraph as the description, filer on the witness list", setup: (c) => ({ inc: { details: c.text } }),
+    expected: ["S01.0", "S02.0", "S03.0", "S04.0", "S05.0", "S06.0", "HS1.0", "HS2.0", "HS3.0", "HS4.0"] },
+  { rule: "relationWord", name: "paragraph as the description, Relationship says not family", setup: (c) => ({ inc: { details: c.text } }),
+    expected: ["C02.0", "C06.0", "T02.0", "T07.0", "HR2.0"] },
+  { rule: "actNotChecked", name: "paragraph as the description, physical harm not checked", setup: (c) => ({ inc: { details: c.text } }),
+    expected: ["C01.0", "C02.3", "C05.0", "C06.1", "C12.0", "C14.0", "T02.0", "T05.0", "P01.0", "P05.0", "R02.0", "M02.0", "HC1.0", "HC6.1", "HP1.0", "HP3.0", "HA4.0", "HM2.0"] },
+  { rule: "severalEvents", name: "paragraph as the only incident, stalking selected", setup: (c) => ({ inc: { details: c.text } }),
+    expected: ["C09.0", "P05.0", "M01.0", "T04.0", "T07.0", "T12.0", "R02.0", "HR2.0", "HM2.0"], either: ["R01.0", "HR1.0", "A04.0"] },
+  { rule: "householdNamed", name: "paragraph as the description, Sam Avery in the household and not marked", setup: (c) => ({ inc: { details: c.text }, form: { household: [{ name: "Sam Avery", protected: false }] } }),
+    expected: [] },
   { rule: "placesElsewhere", name: "paragraph typed into the Place box", setup: (c) => ({ inc: { place: c.text, details: "He was there." }, form: { county: "Allen", countyReasons: ["happened"] } }),
     expected: [] }
 ];
 
 const d = (details, extra = {}) => ({ details, ...extra });
+const riley = { household: [{ name: "Riley Avery", protected: false }] };
 const p = (place) => ({ place, details: "He would not let me leave." });
 const place = (where) => ({ date: "10/14/2026", place: where, details: "He would not let me leave.", witnesses: [{ name: "Jordan Avery", self: true }], files: [] });
 export const SEEDED = [
@@ -125,6 +143,145 @@ export const SEEDED = [
   { id: "E15", rule: "dateDiffers", fire: "no", note: "A before date", inc: d("Before October 1, 2026 he had never come to my job.") },
   { id: "E16", rule: "dateDiffers", fire: "no", note: "A birth date", inc: d("My son was born on March 3, 2019. He took him from daycare without telling me.") },
   { id: "E17", rule: "dateDiffers", fire: "no", note: "A date for something nobody did", inc: d("The lease ended on September 30, 2026. He came back and refused to leave.") },
+
+  /* ---------------- Rules 3 and 8: second-hand wording, with the filer on the witness list ---------------- */
+  { id: "S01", rule: "secondHand", fire: "yes", note: "Told by a coworker", inc: d("My coworker told me he was waiting by my car again after my shift ended.") },
+  { id: "S02", rule: "secondHand", fire: "yes", note: "Seen by a neighbor", inc: d("My neighbor saw him sitting in his car outside my house for an hour.") },
+  { id: "S03", rule: "secondHand", fire: "yes", note: "Says she was not there", inc: d("I was not there. My roommate told me he came to the door and asked for me.") },
+  { id: "S04", rule: "secondHand", fire: "yes", note: "According to", inc: d("According to my landlord, he tried every door on my floor.") },
+  { id: "S05", rule: "secondHand", fire: "yes", note: "Heard from", inc: d("I heard from a friend that he has been asking people where I live now.") },
+  { id: "S06", rule: "secondHand", fire: "yes", note: "A named person told her, Respondent named", inc: d("Dana told me Morgan was outside my office all afternoon.") },
+  { id: "S07", rule: "secondHand", fire: "yes", note: "Away when it happened", inc: d("He broke into my garage while I was at work.") },
+  { id: "S08", rule: "secondHand", fire: "yes", note: "A call from work", inc: d("The manager at my job called to say he had been asking for my schedule.") },
+  { id: "S09", rule: "secondHand", fire: "yes", note: "Present tense", inc: d("My mom says he drives past her house looking for me.") },
+  { id: "S10", rule: "secondHand", fire: "yes", note: "Someone told me", inc: d("Someone told me he was at the bar asking where I live.") },
+  { id: "S11", rule: "secondHand", fire: "yes", note: "The Respondent is not called he or she", inc: d("A nurse at the clinic where I work said a man matching his description had been asking which days I work.") },
+  { id: "S12", rule: "secondHand", fire: "yes", note: "Another person found out", inc: d("My sister found out he made a fake profile of me.") },
+
+  { id: "T01", rule: "secondHand", fire: "no", note: "The Respondent speaking", inc: d("He told me he would kill me if I left.") },
+  { id: "T02", rule: "secondHand", fire: "no", note: "The Respondent's name as the teller", inc: d("Morgan told me he was outside and that I had better come down.") },
+  { id: "T03", rule: "secondHand", fire: "no", note: "Own account, then what a sister said", inc: d("He punched me in the arm. My sister told me he had done the same to her.") },
+  { id: "T04", rule: "secondHand", fire: "no", note: "Saw it too", inc: d("I saw him by my car and my neighbor saw him too.") },
+  { id: "T05", rule: "secondHand", fire: "no", note: "Told me to", inc: d("My sister told me to call the police after he left.") },
+  { id: "T06", rule: "secondHand", fire: "no", note: "The Respondent is the brother", inc: d("My brother told me he was coming over, and an hour later he kicked my door in."), form: { relGroup: "family", relLine: "blood" } },
+  { id: "T07", rule: "secondHand", fire: "no", note: "Filer not on the witness list (the field check asks)", inc: d("My coworker told me he was waiting by my car.", { witnesses: [{ name: "Dana Whitfield", self: false }] }) },
+  { id: "T08", rule: "secondHand", fire: "no", note: "A boss speaking about the filer", inc: d("My boss said I could leave early, and he followed me to my car.") },
+  { id: "T09", rule: "secondHand", fire: "no", note: "The Respondent quoting a neighbor", inc: d("He said my neighbor saw him and that he did not care.") },
+  { id: "T10", rule: "secondHand", fire: "no", note: "A coworker's offer", inc: d("My coworker told me she would walk me to my car, and he was waiting there.") },
+  { id: "T11", rule: "secondHand", fire: "no", note: "The filer telling a neighbor", inc: d("I told my neighbor he was following me.") },
+  { id: "T12", rule: "secondHand", fire: "no", note: "Watched it herself", inc: d("My neighbor saw him break my window, which I watched from inside.") },
+  { id: "T13", rule: "secondHand", fire: "no", note: "Own account with a remark added", inc: d("When I got home he was sitting on my porch, and my neighbor said he had been there an hour.") },
+  { id: "T14", rule: "secondHand", fire: "no", note: "A threat passed on by the Respondent's friend is still the filer's own account of the rest", inc: d("He grabbed my wrist. His friend told me he would not let go until I got in the car.") },
+
+  /* ---------------- Rule 9: a relationship word, with "not a family or household member" on the Relationship step ---------------- */
+  { id: "R01", rule: "relationWord", fire: "yes", note: "Ex-husband, named", inc: d("My ex-husband Morgan came to my house and banged on the door.") },
+  { id: "R02", rule: "relationWord", fire: "yes", note: "Name first", inc: d("Morgan Hale, my ex-boyfriend, texted me 30 times in an hour.") },
+  { id: "R03", rule: "relationWord", fire: "yes", note: "He is my brother", inc: d("He is my brother and he has a key to my house.") },
+  { id: "R04", rule: "relationWord", fire: "yes", note: "We dated", inc: d("We dated for two years. After we broke up he started following me.") },
+  { id: "R05", rule: "relationWord", fire: "yes", note: "Children together", inc: d("We have two children together and he uses the exchanges to threaten me.") },
+  { id: "R06", rule: "relationWord", fire: "yes", note: "He and I were married", inc: d("He and I were married for six years.") },
+  { id: "R07", rule: "relationWord", fire: "yes", note: "Ex-husband with no name", inc: d("My ex-husband came to my job and waited by my car.") },
+  { id: "R08", rule: "relationWord", fire: "yes", note: "Divorce implied", inc: d("Since I filed for divorce he shows up at my job.") },
+  { id: "R09", rule: "relationWord", fire: "yes", note: "Our son", inc: d("He punched the wall while our son was in the next room.") },
+  { id: "R10", rule: "relationWord", fire: "yes", note: "The father of my kids", inc: d("The father of my kids followed me home.") },
+
+  { id: "Q01", rule: "relationWord", fire: "no", note: "A husband who is not the Respondent", inc: d("My husband and I were leaving when he followed our car.") },
+  { id: "Q02", rule: "relationWord", fire: "no", note: "A husband as a witness", inc: d("My husband saw him outside our house.") },
+  { id: "Q03", rule: "relationWord", fire: "no", note: "Someone else's house", inc: d("He came to my mother's house and pounded on the door.") },
+  { id: "Q04", rule: "relationWord", fire: "no", note: "An ex's partner", inc: d("My ex’s new girlfriend keyed my car.") },
+  { id: "Q05", rule: "relationWord", fire: "no", note: "The Respondent is a relative's partner", inc: d("Morgan is my sister's boyfriend and he will not stop texting me.") },
+  { id: "Q06", rule: "relationWord", fire: "no", note: "Relationship step already says family", inc: d("My ex-husband Morgan came to my house."), form: { relGroup: "family", relLine: "exspouse" } },
+  { id: "Q07", rule: "relationWord", fire: "no", note: "An ex-husband the Respondent mentions", inc: d("He told me my ex-husband would hear about this.") },
+  { id: "Q08", rule: "relationWord", fire: "no", note: "An ex-husband as a witness", inc: d("My ex-husband was with me and saw him do it.") },
+  { id: "Q09", rule: "relationWord", fire: "no", note: "Broke up a fight", inc: d("We broke up the fight between him and my cousin.") },
+  { id: "Q10", rule: "relationWord", fire: "no", note: "The Respondent's claim", inc: d("He tells people we dated, which is not true. I have never spoken to him.") },
+  { id: "Q11", rule: "relationWord", fire: "no", note: "Never dated", inc: d("We never dated. He is a customer at my work.") },
+  { id: "Q12", rule: "relationWord", fire: "no", note: "A coworker", inc: d("He is my coworker and he waits for me after every shift.") },
+
+  /* ---------------- Rule 10: an act in plain words, with its box not checked ----------------
+     The test form has only the stalking act checked. Animal cruelty also needs the Relationship
+     step to say family or household member. */
+  { id: "A01", rule: "actNotChecked", fire: "yes", note: "Punched", inc: d("He punched me in the stomach.") },
+  { id: "A02", rule: "actNotChecked", fire: "yes", note: "Slapped, after another verb", inc: d("He grabbed my arm and slapped me across the face.") },
+  { id: "A03", rule: "actNotChecked", fire: "yes", note: "The Respondent named", inc: d("Morgan choked me until I could not breathe.") },
+  { id: "A04", rule: "actNotChecked", fire: "yes", note: "Lower case", inc: d("he was yelling and then hit me with a belt") },
+  { id: "A05", rule: "actNotChecked", fire: "yes", note: "Bit", inc: d("She bit my arm when I tried to close the door.") },
+  { id: "A06", rule: "actNotChecked", fire: "yes", note: "Broke my nose", inc: d("He broke my nose in the kitchen.") },
+  { id: "A07", rule: "actNotChecked", fire: "yes", note: "Killed a dog, family relationship", inc: d("He killed our dog in the back yard."), form: { reasons: ["dv"], relGroup: "family", relLine: "spouse", acts: ["fear"] } },
+  { id: "A08", rule: "actNotChecked", fire: "yes", note: "Kicked a cat, family relationship", inc: d("He kicked my cat across the room."), form: { reasons: ["dv"], relGroup: "family", relLine: "dating", acts: ["fear"] } },
+  { id: "A09", rule: "actNotChecked", fire: "yes", note: "Choking in other words", inc: d("He put his hands around my neck and squeezed.") },
+  { id: "A10", rule: "actNotChecked", fire: "yes", note: "An injury from a shove", inc: d("He shoved me into the counter and my arm was bruised for a week.") },
+  { id: "A11", rule: "actNotChecked", fire: "yes", note: "A person the form does not name", inc: d("Sam slapped my face.") },
+
+  { id: "B01", rule: "actNotChecked", fire: "no", note: "Never", inc: d("He has never hit me, but he said he would.") },
+  { id: "B02", rule: "actNotChecked", fire: "no", note: "Tried to", inc: d("He tried to hit me and I ducked.") },
+  { id: "B03", rule: "actNotChecked", fire: "no", note: "Threatened to", inc: d("He threatened to stab me.") },
+  { id: "B04", rule: "actNotChecked", fire: "no", note: "A threat to a pet", inc: d("He said he would kill my dog."), form: { reasons: ["dv"], relGroup: "family", relLine: "spouse", acts: ["fear"] } },
+  { id: "B05", rule: "actNotChecked", fire: "no", note: "If", inc: d("If he hit me again I would call the police.") },
+  { id: "B06", rule: "actNotChecked", fire: "no", note: "Hit a wall", inc: d("He punched the wall next to my head.") },
+  { id: "B07", rule: "actNotChecked", fire: "no", note: "The box is checked", inc: d("He punched me in the stomach."), form: { acts: ["stalking", "harm"] } },
+  { id: "B08", rule: "actNotChecked", fire: "no", note: "Hit me up", inc: d("He hit me up for money every week.") },
+  { id: "B09", rule: "actNotChecked", fire: "no", note: "A pet, Relationship step says not family", inc: d("He killed my dog.") },
+  { id: "B10", rule: "actNotChecked", fire: "no", note: "Hit a car and a door", inc: d("He kicked my door in and hit my car with a bat.") },
+  { id: "B11", rule: "actNotChecked", fire: "no", note: "The dog bit him", inc: d("My dog bit him when he reached over the fence.") },
+  { id: "B12", rule: "actNotChecked", fire: "no", note: "Did not", inc: d("He swung at me but did not hit me.") },
+  { id: "B13", rule: "actNotChecked", fire: "no", note: "The filer slapped him", inc: d("I slapped him after he grabbed my phone.") },
+  { id: "B14", rule: "actNotChecked", fire: "no", note: "Beat me to the door", inc: d("She beat me to the door and locked it.") },
+  { id: "B15", rule: "actNotChecked", fire: "no", note: "Almost", inc: d("He almost hit me with his truck.") },
+  { id: "B16", rule: "actNotChecked", fire: "no", note: "Someone else was hit", inc: d("My sister told me he hit my nephew.") },
+  { id: "B17", rule: "actNotChecked", fire: "no", note: "Going to", inc: d("I thought he was going to hit me.") },
+  { id: "B18", rule: "actNotChecked", fire: "no", note: "Didn't", inc: d("He didn't hit me that night.") },
+  { id: "B19", rule: "actNotChecked", fire: "no", note: "The filer hit her own head", inc: d("He startled me and I hit my head on the cabinet.") },
+
+  /* ---------------- Rule 4: more than one event in one box, when the count matters ----------------
+     The test form has stalking selected and one incident. */
+  { id: "V01", rule: "severalEvents", fire: "yes", note: "Two dates", inc: d("On October 3 he called 40 times. On October 9 he came to my work.") },
+  { id: "V02", rule: "severalEvents", fire: "yes", note: "The next day", inc: d("On October 14 he followed me home. The next day he came to my job.") },
+  { id: "V03", rule: "severalEvents", fire: "yes", note: "Every day", inc: d("He texts me every day and drives past my house.") },
+  { id: "V04", rule: "severalEvents", fire: "yes", note: "For the past few months", inc: d("He has been showing up at my work for the past few months.") },
+  { id: "V05", rule: "severalEvents", fire: "yes", note: "Another time", inc: d("He hit me. Another time he broke my phone.") },
+  { id: "V06", rule: "severalEvents", fire: "yes", note: "Two weeks later", inc: d("He followed me home on October 14. Two weeks later he was outside my gym.") },
+  { id: "V07", rule: "severalEvents", fire: "yes", note: "On several occasions", inc: d("He has come to my job on several occasions.") },
+  { id: "V08", rule: "severalEvents", fire: "yes", note: "Harassment only, times a day", inc: d("He calls my work 10 times a day."), form: { reasons: ["harassment"], relLine: "harassment", acts: ["harassment"] } },
+  { id: "V09", rule: "severalEvents", fire: "yes", note: "Keeps coming, no time words", inc: d("He keeps coming to my house.") },
+  { id: "V10", rule: "severalEvents", fire: "yes", note: "Again", inc: d("He did it again last week.") },
+  { id: "V11", rule: "severalEvents", fire: "yes", note: "Several times in a month", inc: d("He hit me several times last month.") },
+
+  { id: "W01", rule: "severalEvents", fire: "no", note: "One event", inc: d("On October 14 he followed me home and sat outside for an hour.") },
+  { id: "W02", rule: "severalEvents", fire: "no", note: "Many texts in one night", inc: d("He sent me 14 texts between 10 pm and midnight.") },
+  { id: "W03", rule: "severalEvents", fire: "no", note: "A bruise that lasted", inc: d("My arm was bruised for a week after he grabbed me.") },
+  { id: "W04", rule: "severalEvents", fire: "no", note: "The next day, the filer went to the police", inc: d("He followed me home. The next day I reported it to the police, and they said he had a record.") },
+  { id: "W05", rule: "severalEvents", fire: "no", note: "Two incidents are already listed", inc: d("x"), form: { incidents: [{ ...place("My work"), details: "On October 3 he called. On October 9 he came to my work." }, place("My home")] } },
+  { id: "W06", rule: "severalEvents", fire: "no", note: "Domestic violence is the reason, so the count is not asked about", inc: d("On October 14 he followed me home. The next day he came to my job."), form: { reasons: ["dv"] } },
+  { id: "W07", rule: "severalEvents", fire: "no", note: "Hours, not days", inc: d("He has been outside my building for two hours tonight.") },
+  { id: "W08", rule: "severalEvents", fire: "no", note: "A since date and one event", inc: d("Since October 1, 2026 he has parked outside. On October 14, 2026 he came to the door.") },
+  { id: "W09", rule: "severalEvents", fire: "no", note: "An arrest date and one event", inc: d("He was arrested on October 3, 2026. On October 14, 2026 he came to my job.") },
+  { id: "W10", rule: "severalEvents", fire: "no", note: "A threat about the future", inc: d("He said he would come back every day until I talked to him.") },
+  { id: "W11", rule: "severalEvents", fire: "no", note: "The filer's own routine", inc: d("I work every day until 5, and he was waiting when I came out.") },
+  { id: "W12", rule: "severalEvents", fire: "no", note: "A child's reaction", inc: d("My daughter cries every night because of what he did.") },
+  { id: "W13", rule: "severalEvents", fire: "no", note: "Two weeks later, a court date", inc: d("He followed me home. Two weeks later there was a court hearing and he did not come.") },
+
+  /* ---------------- Rule 12: a household member an act or threat was aimed at, not marked "Needs Protected" ----------------
+     These cases add Riley Avery to the household, not marked. */
+  { id: "H01", rule: "householdNamed", fire: "yes", note: "A threat to take", inc: d("He threatened to take Riley and never bring him back."), form: riley },
+  { id: "H02", rule: "householdNamed", fire: "yes", note: "Grabbed, with my son", inc: d("He grabbed my son Riley by the arm and dragged him to the car."), form: riley },
+  { id: "H03", rule: "householdNamed", fire: "yes", note: "Screamed at", inc: d("He screamed at Riley until she cried."), form: riley },
+  { id: "H04", rule: "householdNamed", fire: "yes", note: "A threat to kill", inc: d("He said he would kill Riley if I called the police."), form: riley },
+  { id: "H05", rule: "householdNamed", fire: "yes", note: "Slapped", inc: d("He slapped Riley across the face."), form: riley },
+  { id: "H06", rule: "householdNamed", fire: "yes", note: "No name, only our son", inc: d("He hit our son."), form: riley },
+  { id: "H07", rule: "householdNamed", fire: "yes", note: "Name before the verb", inc: d("Riley was hit by a plate he threw."), form: riley },
+  { id: "H08", rule: "householdNamed", fire: "yes", note: "Both of us", inc: d("He pushed me and Riley down the steps."), form: riley },
+
+  { id: "I01", rule: "householdNamed", fire: "no", note: "A witness", inc: d("Riley saw him hit me."), form: riley },
+  { id: "I02", rule: "householdNamed", fire: "no", note: "Already marked Needs Protected", inc: d("He slapped Riley across the face."), form: { household: [{ name: "Riley Avery", protected: true }] } },
+  { id: "I03", rule: "householdNamed", fire: "no", note: "In front of", inc: d("He hit me in front of Riley."), form: riley },
+  { id: "I04", rule: "householdNamed", fire: "no", note: "The name starts the next clause", inc: d("He hit me and Riley called 911."), form: riley },
+  { id: "I05", rule: "householdNamed", fire: "no", note: "Feelings", inc: d("He hurt Riley’s feelings by not showing up."), form: riley },
+  { id: "I06", rule: "householdNamed", fire: "no", note: "The household member acting", inc: d("Riley pushed him away from me."), form: riley },
+  { id: "I07", rule: "householdNamed", fire: "no", note: "A phone", inc: d("He threatened to take Riley’s phone."), form: riley },
+  { id: "I08", rule: "householdNamed", fire: "no", note: "Past a room", inc: d("He dragged me past Riley's room."), form: riley },
+  { id: "I09", rule: "householdNamed", fire: "no", note: "Not on the Household Members step", inc: d("He slapped Riley across the face.") },
+  { id: "I10", rule: "householdNamed", fire: "no", note: "A different name on the step", inc: d("He slapped Riley across the face."), form: { household: [{ name: "Sam Avery", protected: false }] } },
 
   /* ---------------- Rule 13: every Place box names somewhere else ----------------
      The filing county is Allen, with "the incidents happened in this county" checked, unless
