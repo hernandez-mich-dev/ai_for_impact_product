@@ -4,8 +4,9 @@
    incident description.
 
    Each message names what the form holds, then relays what the court
-   has published. Where it helps, a message carries the source's exact
-   words (quote) and what they mean in one made-up example (example). None says what to write or predicts an outcome.
+   has published. The format is two parts: the requirement stated
+   plainly with its source linked (text), then a plain-English scenario
+   where it has consequences (example). None says what to write or predicts an outcome.
    Status: drafted Dec 7, 2026. Not yet reviewed against the court's
    Legal Information vs. Legal Advice guide.
    ================================================================ */
@@ -22,9 +23,8 @@ export const FORM_MESSAGES = {
   stalkingOk: (n) => ({ kind: "ok", src: [src(3)], text: `Stalking is selected. ${STALKING_RULE} This petition lists ${n}.` }),
   harassmentOne: () => ({ kind: "question", src: [src(2, 3)], text: `Repeated acts of harassment is the only reason selected for this petition, and it lists one incident. ${HARASSMENT_RULE} Is there another incident you have not listed?` }),
   harassmentOnly: () => ({ kind: "info", src: [src(5), ic(9, "(b)")],
-    text: "Harassment is the only reason selected.",
-    quote: { by: "The court’s instructions say", words: "Petitions based on harassment alone require notice to Respondent and a hearing within thirty (30) days before ANY relief may be granted." },
-    example: "A petition filed on March 1 gets a hearing by March 31. Until that hearing, no order for protection can be issued, and the Respondent is told about the petition first." }),
+    text: "Harassment is the only reason selected. Petitions based on harassment alone require notice to the Respondent and a hearing within 30 days before any relief may be granted.",
+    example: "If you need an order right away, this petition cannot give you one. No order can be issued until after the hearing, and the Respondent is told about the petition first." }),
   dvNotFamily: () => ({ kind: "gap", src: [src(2, 7)], text: "Domestic or family violence is the only reason selected for this petition, and the relationship chosen is “not a family or household member.” The court’s instructions say domestic or family violence means acts by a family or household member." }),
   mismatch: (what, hasStep, lacksStep) => ({ kind: "question", src: [], text: `${what} is selected on the ${hasStep} step but not on the ${lacksStep} step. Do both answers say what you mean?` }),
   notWitness: (i) => ({ kind: "question", src: [FORM, src(8, 9)], text: `Your name is not on the witness list for incident ${i}. The form asks you to add your own name if you were present. If you were not there, the court’s instructions say an account from another person needs that person’s sworn affidavit, and that person must attend any hearing.` }),
@@ -39,7 +39,9 @@ export const FORM_MESSAGES = {
 
 /* Help lines: shown beside a question whatever the answers are. Not checks, so they are not counted. */
 export const FORM_HELP = {
-  countyLive: { src: [ic(4, "(b), (c)"), src(8)], text: "Living in a county includes staying there temporarily. There is no minimum residency requirement for filing: no set length of time a person has to have lived there first." }
+  countyLive: { src: [ic(4, "(b), (c)"), src(8)],
+    text: "The county where you live includes one where you are living temporarily. There is no minimum residency requirement to file.",
+    example: "If you left home and are staying with family or at a shelter in another county, that county counts for “I live in this county.”" }
 };
 
 export const KIND_LABEL = { gap: "Possible gap", question: "Question", info: "Good to know", ok: "Looks complete" };

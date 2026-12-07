@@ -247,13 +247,12 @@ function renderIncidents(){
     ${state.incidents.length ? `<hr>${cards}` : `<p class="alert danger">You must supply at least one incident.</p>`}`;
 }
 const srcLine = (src) => src.length ? `<div class="src">Source: ${src.map(s => s.url ? `<a href="${s.url}" target="_blank" rel="noopener">${esc(s.label)}</a>` : esc(s.label)).join("; ")}</div>` : "";
+const egLine = (m) => m.example ? `<p class="eg"><strong>For example:</strong> ${esc(m.example)}</p>` : "";
 function flagList(list){
-  return `<ul class="flags">${list.map(m => `<li class="flag ${m.kind}"><span class="kind">${KIND_LABEL[m.kind]}</span><p>${esc(m.text)}</p>${
-    m.quote ? `<p class="by">${esc(m.quote.by)}:</p><blockquote>“${esc(m.quote.words)}”</blockquote>` : ""}${
-    m.example ? `<p class="eg"><strong>For example:</strong> ${esc(m.example)}</p>` : ""}${srcLine(m.src)}</li>`).join("")}</ul>`;
+  return `<ul class="flags">${list.map(m => `<li class="flag ${m.kind}"><span class="kind">${KIND_LABEL[m.kind]}</span><p>${esc(m.text)}</p>${egLine(m)}${srcLine(m.src)}</li>`).join("")}</ul>`;
 }
 /* A help line of ours inside the court's form. Hidden when the checks are off. */
-const helpNote = (h) => `<div class="pc-note only-on"><span class="pc-tag">Petition Check</span><p>${esc(h.text)}</p>${srcLine(h.src)}</div>`;
+const helpNote = (h) => `<div class="pc-note only-on"><span class="pc-tag">Petition Check</span><p>${esc(h.text)}</p>${egLine(h)}${srcLine(h.src)}</div>`;
 function renderSummary(){
   const missing = formSteps.filter(s => formErrors(s).length);
   const all = checks();

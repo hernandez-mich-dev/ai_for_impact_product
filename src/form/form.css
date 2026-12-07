@@ -209,7 +209,5 @@ body[data-checks="on"] .only-off, body[data-checks="off"] .only-on{ display:none
 .pc-note .src{ font-size:12px; color:#555; margin-top:5px }
 .pc-note .src a{ color:inherit; text-decoration:underline }
 @media (max-width:860px){ .pc-note{ margin-left:0 } }
-/* The source's exact words, then one example, inside a message */
-.flag .by{ margin-top:8px }
-.flag blockquote{ margin:4px 0 0; padding:6px 12px; border-left:3px solid var(--ct-teal); background:#fff; color:#222; font-style:italic }
-.flag .eg{ margin-top:8px }
+/* The scenario line inside a message or help line */
+.flag .eg, .pc-note .eg{ margin-top:8px }
