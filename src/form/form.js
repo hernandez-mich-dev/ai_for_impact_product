@@ -183,6 +183,8 @@ const PAGE_EXAMPLES = {
     ["nodate", "Date is not a date", () => base(s => { s.incidents[0].date = "last month"; })],
     ["future", "Date in the future", () => base(s => { s.incidents[1].date = nextYear(); })],
     ["witness", "Filer not a witness", () => base(s => { s.incidents[0].witnesses = [{ name: "Dana Whitfield", self: false }]; })],
+    ["nowitness", "Filer at no incident", () => base(s => { s.incidents.forEach(inc => { inc.witnesses = [{ name: "Dana Whitfield", self: false }]; }); })],
+    ["attach", "See Attachment, no file", () => base(s => { s.incidents[1].details = "See Attachment"; })],
     ["same", "Same date and place twice", () => base(s => { s.incidents[1].date = s.incidents[0].date; s.incidents[1].place = s.incidents[0].place; })],
     CLEAN
   ],
@@ -297,6 +299,13 @@ function renderIncidents(){
       </div>
       ${inc.witnesses.length ? `<div class="wit-row">${inc.witnesses.map((w, k) => `<div class="wit"><span>${esc(w.name)}${w.self ? " (me)" : ""}</span><button class="btn btn-default btn-xs" type="button" data-unwit="${i}:${k}" title="Remove" aria-label="Remove ${esc(w.name)}"><span class="ic no" aria-hidden="true">✖</span></button></div>`).join("")}</div>`
         : `<p class="alert danger" style="margin-top:5px">At least one witness is required</p>`}
+      <hr>
+      <div class="wit-head">
+        <div class="lbl">File(s):</div>
+        <div class="wit-add"><button class="btn btn-default" type="button" data-addfile="${i}">Upload</button></div>
+      </div>
+      ${(inc.files || []).length ? `<div class="wit-row">${inc.files.map((f, k) => `<div class="wit"><span>${esc(f)}</span><button class="btn btn-default btn-xs" type="button" data-unfile="${i}:${k}" title="Remove" aria-label="Remove ${esc(f)}"><span class="ic no" aria-hidden="true">✖</span></button></div>`).join("")}</div>` : ""}
+      <p class="mocknote">Mock: “Upload” adds a made-up file name. Nothing is uploaded.</p>
     </div>`).join("");
   return `<h2>Incident Details</h2><hr>${tried.has("incidents") && state.incidents.length && formErrors("incidents").length ? errorBox("incidents") : ""}
     <p class="alert info">Using your own words, explain what happened, where it happened, when it happened, how it happened, and who was there.</p>
@@ -460,6 +469,11 @@ body.addEventListener("click", e => {
     if (!name){ input.focus(); return; }
     state.incidents[+d.addwit].witnesses.push({ name, self: false }); return render();
   }
+  if (d.addfile){
+    const inc = state.incidents[+d.addfile]; (inc.files ||= []).push(`incident-${+d.addfile + 1}-description${inc.files?.length ? `-${inc.files.length + 1}` : ""}.pdf`);
+    toast("Mock file added. Nothing was uploaded."); return render();
+  }
+  if (d.unfile){ const [i, k] = d.unfile.split(":").map(Number); state.incidents[i].files.splice(k, 1); return render(); }
   if (d.unwit){ const [i, k] = d.unwit.split(":").map(Number); state.incidents[i].witnesses.splice(k, 1); return render(); }
 });
 body.addEventListener("keydown", e => {
@@ -511,7 +525,7 @@ $("incForm").addEventListener("submit", e => {
   const date = $("incDate").value.trim(), place = $("incPlace").value.trim(), details = $("incDetails").value.trim();
   if (!date || !place || !details){ $("incErr").hidden = false; return; } // the form's own rule: all three are required
   if (editing >= 0) Object.assign(state.incidents[editing], { date, place, details });
-  else state.incidents.push({ date, place, details, witnesses: [] });
+  else state.incidents.push({ date, place, details, witnesses: [], files: [] });
   dlg.close(); render();
 });
 

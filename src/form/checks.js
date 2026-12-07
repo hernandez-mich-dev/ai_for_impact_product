@@ -1,15 +1,16 @@
 import { FORM_MESSAGES as M } from "./messages.js";
 
 /* ================================================================
-   Field checks for the form demo. No DOM access and no text reading:
-   runChecks() takes plain answers and returns fixed messages.
+   Field checks for the form demo. No DOM access, and the incident
+   description is not read (one exception: the form's own phrase "See
+   Attachment"). runChecks() takes plain answers and returns fixed messages.
 
    form = {
      reasons:  ["dv" | "sex" | "stalking" | "harassment"],   Filing Reason
      relGroup: "family" | "nonfamily" | "",                   Relationship
      relLine:  string,       for nonfamily: "stalking" | "sex" | "harassment"
      acts:     [string],     Committed Acts; includes "stalking" | "sex" | "harassment"
-     incidents: [{ date, place, details, witnesses: [{ name, self }] }],
+     incidents: [{ date, place, details, witnesses: [{ name, self }], files: [string] }],
      household: [{ name, protected }],                         Household Members
      petitioner: string,                                       the filer's name, from the account
      respondent: { name, middle, dob, ssn, address },          Respondent
@@ -53,6 +54,9 @@ export function parseIncidentDate(text){
   return { kind: "none" };
 }
 
+// The form's own phrase: a prepared description may be uploaded after typing "See Attachment" in the details box.
+// This is the one place the details box is looked at, and only for that phrase.
+const SEE_ATTACHMENT = /\bsee\s+(?:the\s+)?attach(?:ment|ments|ed)\b/i;
 const norm = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 // The six Committed Acts boxes that the court's instructions list under domestic or family violence (PO-0102 p. 2)
 const DV_ACTS = { attempt: "attempted physical harm", threat: "threatened physical harm", harm: "caused physical harm", fear: "fear of physical harm", sexual: "forced sexual activity", animal: "animal cruelty" };
@@ -116,31 +120,41 @@ export function runChecks(form, today = new Date()){
     }
   }
 
-  // Incident Details: counts
-  if (stalking) add(incidents.length < 2 ? "stalkingFew" : "stalkingOk", "incidents", incidents.length < 2 ? M.stalkingFew(incidents.length) : M.stalkingOk(incidents.length));
-  else if (harassmentOnly && incidents.length === 1) add("harassmentOne", "incidents", M.harassmentOne());
+  // Incident Details: two incidents that look like one, when the number of incidents matters
+  const parsed = incidents.map(inc => parseIncidentDate(inc.date));
+  const dupes = [];
+  if (stalking || harassmentOnly){
+    for (let a = 0; a < incidents.length; a++) for (let b = a + 1; b < incidents.length; b++){
+      const sameDate = parsed[a].kind !== "none" && parsed[a].kind === parsed[b].kind && +parsed[a].date === +parsed[b].date;
+      const sameText = norm(incidents[a].date) && norm(incidents[a].date) === norm(incidents[b].date);
+      const samePlace = norm(incidents[a].place) && norm(incidents[a].place) === norm(incidents[b].place);
+      if ((sameDate || sameText) && samePlace) dupes.push([a + 1, b + 1]);
+    }
+  }
+
+  // Incident Details: counts. "Looks complete" is left out while a question asks whether two entries are one event.
+  if (stalking){
+    if (incidents.length < 2) add("stalkingFew", "incidents", M.stalkingFew(incidents.length));
+    else if (!dupes.length) add("stalkingOk", "incidents", M.stalkingOk(incidents.length));
+  } else if (harassmentOnly && incidents.length === 1) add("harassmentOne", "incidents", M.harassmentOne());
+
+  // Incident Details: the filer on no witness list at all gets one message in place of one per incident
+  const lists = incidents.map(inc => inc.witnesses || []);
+  const onNone = lists.length > 0 && lists.every(l => l.length && !l.some(w => w.self));
+  if (onNone) add("notWitnessAny", "incidents", M.notWitnessAny(incidents.length));
 
   // Incident Details: each incident's own fields
-  const parsed = incidents.map(inc => parseIncidentDate(inc.date));
   incidents.forEach((inc, i) => {
     const n = i + 1, d = parsed[i];
     if (String(inc.date || "").trim()){
       if (d.kind === "none") add("dateNotDate", "incidents", M.dateNotDate(n, String(inc.date).trim()), n);
       else if (d.date > today) add("dateFuture", "incidents", M.dateFuture(n, String(inc.date).trim()), n);
     }
-    const witnesses = inc.witnesses || [];
-    if (witnesses.length && !witnesses.some(w => w.self)) add("notWitness", "incidents", M.notWitness(n), n);
+    if (!onNone && lists[i].length && !lists[i].some(w => w.self)) add("notWitness", "incidents", M.notWitness(n), n);
+    if (SEE_ATTACHMENT.test(inc.details || "") && !(inc.files || []).length) add("seeAttachment", "incidents", M.seeAttachment(n), n);
   });
 
-  // Incident Details: two incidents that look like one, when the number of incidents matters
-  if (stalking || harassmentOnly){
-    for (let a = 0; a < incidents.length; a++) for (let b = a + 1; b < incidents.length; b++){
-      const sameDate = parsed[a].kind !== "none" && parsed[a].kind === parsed[b].kind && +parsed[a].date === +parsed[b].date;
-      const sameText = norm(incidents[a].date) && norm(incidents[a].date) === norm(incidents[b].date);
-      const samePlace = norm(incidents[a].place) && norm(incidents[a].place) === norm(incidents[b].place);
-      if ((sameDate || sameText) && samePlace) add("sameDatePlace", "incidents", M.sameDatePlace(a + 1, b + 1, stalking ? "stalking" : "harassment"), b + 1);
-    }
-  }
+  dupes.forEach(([a, b]) => add("sameDatePlace", "incidents", M.sameDatePlace(a, b, stalking ? "stalking" : "harassment"), b));
 
   // Relief: the item that names family or household members, against who is marked on Household Members
   const relief = new Set(form.relief || []);

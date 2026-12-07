@@ -99,13 +99,34 @@ expect("month and year is accepted",
 expect("date in the future",
   ids(form({ reasons: ["dv"], relGroup: "family", relLine: "spouse", acts: ["harm"], incidents: [inc("12/25/2026", "Our kitchen")] })), ["dateFuture#1"]);
 expect("filer not on the witness list",
-  ids(form({ reasons: ["dv"], relGroup: "family", relLine: "spouse", acts: ["harm"], incidents: [inc("10/14/2026", "Our kitchen", [other])] })), ["notWitness#1"]);
+  ids(form({ reasons: ["dv"], relGroup: "family", relLine: "spouse", acts: ["harm"], incidents: [inc("10/14/2026", "Our kitchen", [other])] })), ["notWitnessAny"]);
+const dvBase = { reasons: ["dv"], relGroup: "family", relLine: "spouse", acts: ["harm"] };
+expect("filer on one witness list of two",
+  ids(form({ ...dvBase, incidents: [inc("10/14/2026", "Our kitchen", [other]), inc("11/02/2026", "Our kitchen")] })), ["notWitness#1"]);
+expect("filer on neither witness list: one message, not two",
+  ids(form({ ...dvBase, incidents: [inc("10/14/2026", "Our kitchen", [other]), inc("11/02/2026", "Our kitchen", [other])] })), ["notWitnessAny"]);
+expect("an incident with no witnesses yet keeps it per incident",
+  ids(form({ ...dvBase, incidents: [inc("10/14/2026", "Our kitchen", [other]), inc("11/02/2026", "Our kitchen", [])] })), ["notWitness#1"]);
+const anyText = (n) => runChecks(form({ ...dvBase, incidents: Array.from({ length: n }, (_, k) => inc(`10/${k + 10}/2026`, "Our kitchen", [other])) }), TODAY).find(r => r.id === "notWitnessAny").text;
+expect("one incident says the incident listed", [anyText(1).startsWith("Your name is not on the witness list for the incident listed.")], [true]);
+expect("two incidents say any incident", [anyText(2).startsWith("Your name is not on the witness list for any incident.")], [true]);
+const att = (details, files) => ({ ...inc("10/14/2026", "Our kitchen"), details, ...(files ? { files } : {}) });
+expect("See Attachment with no file",
+  ids(form({ ...dvBase, incidents: [att("See Attachment")] })), ["seeAttachment#1"]);
+expect("see attached, any case, inside a sentence",
+  ids(form({ ...dvBase, incidents: [att("Please SEE ATTACHED statement.")] })), ["seeAttachment#1"]);
+expect("See Attachment with a file",
+  ids(form({ ...dvBase, incidents: [att("See Attachment", ["statement.pdf"])] })), []);
+expect("an ordinary description is not looked at",
+  ids(form({ ...dvBase, incidents: [att("He attached a note to my door and I could see it from the street.")] })), []);
+expect("the passing stalking message says what it counts",
+  [runChecks(form({ reasons: ["stalking"], acts: ["stalking"], incidents: [inc("10/14/2026", "My work"), inc("11/02/2026", "My home")] }), TODAY)[0].text.endsWith("It does not say whether they meet the definition.")], [true]);
 expect("no witnesses yet is left to the form's own rule",
   ids(form({ reasons: ["dv"], relGroup: "family", relLine: "spouse", acts: ["harm"], incidents: [inc("10/14/2026", "Our kitchen", [])] })), []);
 
 // Two incidents that look like one
 expect("same date and place when stalking is selected",
-  ids(form({ reasons: ["stalking"], acts: ["stalking"], incidents: [inc("10/14/2026", "My work"), inc("10/14/2026", "my work.")] })), ["stalkingOk", "sameDatePlace#2"]);
+  ids(form({ reasons: ["stalking"], acts: ["stalking"], incidents: [inc("10/14/2026", "My work"), inc("10/14/2026", "my work.")] })), ["sameDatePlace#2"]); // no "Looks complete" beside the question
 expect("same date and place does not matter for domestic violence",
   ids(form({ reasons: ["dv"], relGroup: "family", relLine: "spouse", acts: ["harm"], incidents: [inc("10/14/2026", "Our kitchen"), inc("10/14/2026", "Our kitchen")] })), []);
 
@@ -187,7 +208,7 @@ expect("every message labelled Question asks one", all.filter(([, m]) => m.kind 
 expect("no message labelled Good to know or Looks complete asks a question", all.filter(([, m]) => (m.kind === "info" || m.kind === "ok") && m.text.includes("?")).map(([k]) => k), []);
 const withEg = [...Object.entries(FORM_MESSAGES).map(([k, fn]) => [k, fn(1, "example", "example")]), ...Object.entries(FORM_HELP)].filter(([, m]) => m.example);
 expect("a message with a scenario also names a source", withEg.filter(([, m]) => !m.src.length).map(([k]) => k), []);
-expect("messages that carry a scenario so far (every page)", withEg.map(([k]) => k), ["stalkingFew", "harassmentOne", "notWitness", "dateNotDate", "sameDatePlace", "protectedNotInRelief", "reliefNoProtected", "reliefHarassmentOnly", "reliefHearing", "harassmentOnly", "dvNotFamily", "dvAlsoNotFamily", "reasonNotAct", "actNotReason", "dvNoActs", "dvActNotReason", "respondentId", "harassmentNoAddress", "noAddress", "respondentMinor", "twoPeople", "countyLive"]);
+expect("messages that carry a scenario so far (every page)", withEg.map(([k]) => k), ["stalkingFew", "harassmentOne", "notWitness", "notWitnessAny", "seeAttachment", "dateNotDate", "sameDatePlace", "protectedNotInRelief", "reliefNoProtected", "reliefHarassmentOnly", "reliefHearing", "harassmentOnly", "dvNotFamily", "dvAlsoNotFamily", "reasonNotAct", "actNotReason", "dvNoActs", "dvActNotReason", "respondentId", "harassmentNoAddress", "noAddress", "respondentMinor", "twoPeople", "countyLive"]);
 
 console.log(failed ? `\n${failed} failed` : "\nall passed");
 process.exit(failed ? 1 : 0);
