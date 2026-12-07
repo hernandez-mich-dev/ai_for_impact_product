@@ -11,7 +11,8 @@ import { FORM_MESSAGES as M } from "./messages.js";
      acts:     [string],     Committed Acts; includes "stalking" | "sex" | "harassment"
      incidents: [{ date, place, details, witnesses: [{ name, self }] }],
      household: [{ name, protected }],                         Household Members
-     respondent: { name, dob, ssn, address },                  Respondent
+     petitioner: string,                                       the filer's name, from the account
+     respondent: { name, middle, dob, ssn, address },          Respondent
      relief:   [string]      Relief; "family" is the item that names family or household members
    }
    Each result: { id, step, kind, text, src, incident? }
@@ -71,8 +72,18 @@ export function runChecks(form, today = new Date()){
   const resp = form.respondent || {};
   const has = (v) => !!String(v || "").trim();
   if (has(resp.name)){
+    // The name itself. A joining word counts only as a word of its own, so "Anderson" or "Sandy" is not matched.
+    const joined = `${resp.name} ${resp.middle || ""}`.match(/(?:^|\s)(and|&|\+)(?=\s|$)|(\/)/i);
+    if (joined) add("twoPeople", "respondent", M.twoPeople((joined[1] || joined[2]).toLowerCase()));
+    if (has(form.petitioner) && norm(resp.name) === norm(form.petitioner)) add("sameName", "respondent", M.sameName());
     if (!has(resp.dob) && !has(resp.ssn)) add("respondentId", "respondent", M.respondentId());
-    if (harassmentOnly && !has(resp.address)) add("harassmentNoAddress", "respondent", M.harassmentNoAddress());
+    // Under 18 on the day of the check, from a full birth date only
+    const born = parseIncidentDate(resp.dob);
+    if (born.kind === "full" && born.date <= today){
+      const eighteenth = new Date(born.date.getFullYear() + 18, born.date.getMonth(), born.date.getDate());
+      if (eighteenth > today) add("respondentMinor", "respondent", M.respondentMinor());
+    }
+    if (!has(resp.address)) add(harassmentOnly ? "harassmentNoAddress" : "noAddress", "respondent", harassmentOnly ? M.harassmentNoAddress() : M.noAddress());
   }
 
   // Relationship

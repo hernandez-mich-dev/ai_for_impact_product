@@ -173,7 +173,8 @@ function checks(){
   return runChecks({
     reasons: [...state.reasons], relGroup: state.relGroup, relLine: state.relLine, acts: [...state.acts], incidents: state.incidents,
     household: state.household.map(h => ({ name: personName(h), protected: h.protected })),
-    respondent: { name: `${r.first} ${r.last}`.trim(), dob: r.dob, ssn: r.ssn, address: r.address },
+    petitioner: PETITIONER,
+    respondent: { name: `${r.first} ${r.last}`.trim(), middle: r.middle, dob: r.dob, ssn: r.ssn, address: r.address },
     relief: [...state.relief]
   });
 }

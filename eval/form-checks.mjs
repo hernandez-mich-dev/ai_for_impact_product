@@ -81,16 +81,30 @@ expect("same date and place does not matter for domestic violence",
   ids(form({ reasons: ["dv"], relGroup: "family", relLine: "spouse", acts: ["harm"], incidents: [inc("10/14/2026", "Our kitchen"), inc("10/14/2026", "Our kitchen")] })), []);
 
 // Respondent
+const who = (o) => ({ name: "Morgan Hale", dob: "03/14/1988", address: "Fort Wayne, IN", ...o });
+expect("respondent fully filled in raises nothing", ids(form({ respondent: who() })), []);
 expect("respondent with no date of birth or Social Security number",
-  ids(form({ respondent: { name: "Morgan Hale" } })), ["respondentId"]);
-expect("respondent with a date of birth",
-  ids(form({ respondent: { name: "Morgan Hale", dob: "03/14/1988" } })), []);
+  ids(form({ respondent: who({ dob: "" }) })), ["respondentId"]);
+expect("a Social Security number alone is enough for the registry message",
+  ids(form({ respondent: who({ dob: "", ssn: "000-00-0000" }) })), []);
 expect("respondent step not started says nothing",
   ids(form({ reasons: ["harassment"], respondent: {} })), ["harassmentOnly"]);
-expect("harassment only and no address for the respondent",
-  ids(form({ reasons: ["harassment"], respondent: { name: "Morgan Hale", ssn: "000-00-0000" } })), ["harassmentOnly", "harassmentNoAddress"]);
+expect("no address, any filing reason",
+  ids(form({ reasons: ["dv"], respondent: who({ address: "" }) })), ["noAddress"]);
+expect("no address, harassment only, gets the harassment version and not both",
+  ids(form({ reasons: ["harassment"], respondent: who({ address: " " }) })), ["harassmentOnly", "harassmentNoAddress"]);
 expect("harassment only with an address",
-  ids(form({ reasons: ["harassment"], respondent: { name: "Morgan Hale", ssn: "000-00-0000", address: "Fort Wayne, IN" } })), ["harassmentOnly"]);
+  ids(form({ reasons: ["harassment"], respondent: who() })), ["harassmentOnly"]);
+expect("respondent under 18", ids(form({ respondent: who({ dob: "12/08/2008" }) })), ["respondentMinor"]);
+expect("respondent turned 18 today", ids(form({ respondent: who({ dob: "12/07/2008" }) })), []);
+expect("a birth date that is not a date says nothing about age", ids(form({ respondent: who({ dob: "2010" }) })), []);
+expect("a birth date in the future says nothing about age", ids(form({ respondent: who({ dob: "01/01/2030" }) })), []);
+expect("respondent has the filer's name", ids(form({ petitioner: "Jordan Avery", respondent: who({ name: "jordan  AVERY" }) })), ["sameName"]);
+expect("a different name", ids(form({ petitioner: "Jordan Avery", respondent: who() })), []);
+for (const [name, hit] of [["Morgan and Lee Hale", true], ["Morgan & Lee Hale", true], ["Morgan/Lee Hale", true], ["Morgan AND Lee Hale", true],
+  ["Morgan Anderson", false], ["Sandy Hale", false], ["Alexander Brand", false], ["Mary-Ann Hale", false], ["Andy Land", false]])
+  expect(`name "${name}" ${hit ? "looks like" : "does not look like"} two people`, ids(form({ respondent: who({ name }) })), hit ? ["twoPeople"] : []);
+expect("the joining word can be in the middle name", ids(form({ respondent: who({ middle: "and Lee" }) })), ["twoPeople"]);
 
 // Household Members against Relief
 expect("person marked Needs Protected, family relief item not checked",
@@ -110,7 +124,7 @@ const samples = [...Object.entries(FORM_MESSAGES).map(([k, fn]) => [k, whole(fn(
 const advice = samples.filter(([, text]) => ADVICE_PHRASES.test(text)).map(([k]) => k);
 expect(`advice test on ${samples.length} messages`, advice, []);
 const noSource = Object.entries(FORM_MESSAGES).filter(([k, fn]) => !fn(1, "example", "example").src.length).map(([k]) => k);
-expect("only the plain consistency messages have no source", noSource, ["mismatch", "dateFuture", "protectedNotInRelief", "reliefNoProtected"]);
+expect("only the plain consistency messages have no source", noSource, ["mismatch", "dateFuture", "sameName", "protectedNotInRelief", "reliefNoProtected"]);
 
 expect("every help line names a source", Object.entries(FORM_HELP).filter(([, h]) => !h.src.length).map(([k]) => k), []);
 const words = (t) => t.trim().split(/\s+/).length;
@@ -118,7 +132,7 @@ expect("no message runs past 60 words", samples.filter(([, t]) => words(t) > 60)
 
 const withEg = [...Object.entries(FORM_MESSAGES).map(([k, fn]) => [k, fn(1, "example", "example")]), ...Object.entries(FORM_HELP)].filter(([, m]) => m.example);
 expect("a message with a scenario also names a source", withEg.filter(([, m]) => !m.src.length).map(([k]) => k), []);
-expect("messages that carry a scenario so far (Filing Reason and Respondent)", withEg.map(([k]) => k), ["harassmentOnly", "respondentId", "harassmentNoAddress", "countyLive"]);
+expect("messages that carry a scenario so far (Filing Reason and Respondent)", withEg.map(([k]) => k), ["harassmentOnly", "respondentId", "harassmentNoAddress", "noAddress", "respondentMinor", "twoPeople", "countyLive"]);
 
 console.log(failed ? `\n${failed} failed` : "\nall passed");
 process.exit(failed ? 1 : 0);
