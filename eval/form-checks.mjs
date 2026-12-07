@@ -105,7 +105,7 @@ const three = runChecks(form({ household: [kid, { name: "Sam Avery", protected: 
 expect("three names are joined in a sentence", [three.startsWith("Riley Avery, Sam Avery and Lee Avery are marked")], [true]);
 
 // Wording: no advice phrases in any message
-const whole = (m) => [m.text, ...(m.plain || []).flat()].join(" ");
+const whole = (m) => m.text;
 const samples = [...Object.entries(FORM_MESSAGES).map(([k, fn]) => [k, whole(fn(1, "example", "example"))]), ...Object.entries(FORM_HELP).map(([k, h]) => [k, h.text])];
 const advice = samples.filter(([, text]) => ADVICE_PHRASES.test(text)).map(([k]) => k);
 expect(`advice test on ${samples.length} messages`, advice, []);
@@ -113,8 +113,8 @@ const noSource = Object.entries(FORM_MESSAGES).filter(([k, fn]) => !fn(1, "examp
 expect("only the plain consistency messages have no source", noSource, ["mismatch", "dateFuture", "protectedNotInRelief", "reliefNoProtected"]);
 
 expect("every help line names a source", Object.entries(FORM_HELP).filter(([, h]) => !h.src.length).map(([k]) => k), []);
-const ho = FORM_MESSAGES.harassmentOnly();
-expect("harassment-alone message explains notice and hearing in plain words", ho.plain.map(([t]) => t).slice(0, 2), ["Notice", "Hearing"]);
+const words = (t) => t.trim().split(/\s+/).length;
+expect("no message runs past 60 words", samples.filter(([, t]) => words(t) > 60).map(([k, t]) => `${k} (${words(t)})`), []);
 
 console.log(failed ? `\n${failed} failed` : "\nall passed");
 process.exit(failed ? 1 : 0);

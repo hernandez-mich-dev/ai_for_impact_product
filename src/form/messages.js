@@ -20,14 +20,7 @@ export const FORM_MESSAGES = {
   stalkingFew: (n) => ({ kind: "gap", src: [src(3)], text: `Stalking is selected. ${STALKING_RULE} This petition lists ${n === 0 ? "none yet." : "one. Is there another incident you have not listed?"}` }),
   stalkingOk: (n) => ({ kind: "ok", src: [src(3)], text: `Stalking is selected. ${STALKING_RULE} This petition lists ${n}.` }),
   harassmentOne: () => ({ kind: "question", src: [src(2, 3)], text: `Repeated acts of harassment is the only reason selected for this petition, and it lists one incident. ${HARASSMENT_RULE} Is there another incident you have not listed?` }),
-  harassmentOnly: () => ({ kind: "info", src: [src(1, 5, 7, 8), ic(9, "(b)")],
-    text: "Harassment is the only reason selected for this petition. Petitions based on harassment alone require notice to the Respondent and a hearing within 30 days before any relief is granted.",
-    plain: [
-      ["Notice", "The Respondent is told that this petition was filed and when the hearing is, and is sent a copy of the petition."],
-      ["Hearing", "A date in court where the judge hears from both you and the Respondent before deciding."],
-      ["What this means for this petition", "For petitions based on the other reasons, a judge may issue an order without a hearing first. When harassment is the only reason, no order can be issued until after the hearing, so the Respondent learns about the petition before any order is in place."],
-      ["Why the Respondent’s address comes up", "The court uses it to deliver the notice. The court’s instructions say that without service there will not be a court hearing."]
-    ] }),
+  harassmentOnly: () => ({ kind: "info", src: [src(5), ic(9, "(b)")], text: "Harassment is the only reason selected for this petition. For a petition based on harassment alone, a judge cannot issue an order until after a court hearing, held within 30 days of filing. The Respondent is told about the petition before that hearing." }),
   dvNotFamily: () => ({ kind: "gap", src: [src(2, 7)], text: "Domestic or family violence is the only reason selected for this petition, and the relationship chosen is “not a family or household member.” The court’s instructions say domestic or family violence means acts by a family or household member." }),
   mismatch: (what, hasStep, lacksStep) => ({ kind: "question", src: [], text: `${what} is selected on the ${hasStep} step but not on the ${lacksStep} step. Do both answers say what you mean?` }),
   notWitness: (i) => ({ kind: "question", src: [FORM, src(8, 9)], text: `Your name is not on the witness list for incident ${i}. The form asks you to add your own name if you were present. If you were not there, the court’s instructions say an account from another person needs that person’s sworn affidavit, and that person must attend any hearing.` }),
