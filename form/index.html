@@ -12,11 +12,12 @@
 </head>
 <body>
 
-<!-- Ours: the demo controls. Always on screen, so the page can never pass for the court's site. -->
+<!-- Ours: the demo bar. The line saying this is a mock is always on screen, so the page can never
+     pass for the court's site. The controls under it can be hidden to give the form more room. -->
 <div class="demo-strip" role="region" aria-label="Demo controls">
   <div class="demo-in">
-    <p class="demo-id"><strong>Petition Check demo.</strong> A mock of the court’s form, not the court’s site. Nothing is filed, saved or sent.</p>
-    <div class="demo-tools">
+    <p class="demo-id"><strong>Petition Check demo.</strong> A mock of the court’s form, not the court’s site. Nothing is filed, saved or sent. <span class="strip-mode" id="stripMode"></span><button type="button" class="strip-toggle" id="stripToggle" aria-expanded="true" aria-controls="demoTools pageExamples">Hide controls</button></p>
+    <div class="demo-tools" id="demoTools">
       <div class="ab-switch" role="group" aria-label="Compare the form with and without checks">
         <button type="button" id="abOff" aria-pressed="true">Form as it is today</button>
         <button type="button" id="abOn" aria-pressed="false">With Petition Check</button>

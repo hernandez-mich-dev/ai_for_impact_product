@@ -545,6 +545,16 @@ $("pc").addEventListener("click", async e => {
 });
 // Safe exit tries to empty the clipboard if this page put something on it. Best effort: the browser may refuse.
 beforeSafeExit(() => { if (copied) navigator.clipboard?.writeText("").catch(() => {}); });
+/* Hide or show the demo controls. The line that says this is a mock stays, with the name of the
+   version on screen, since the switch that shows it is hidden. Nothing is remembered on reload. */
+const strip = document.querySelector(".demo-strip");
+$("stripToggle").addEventListener("click", () => {
+  const hide = !strip.classList.contains("collapsed");
+  strip.classList.toggle("collapsed", hide);
+  $("stripToggle").textContent = hide ? "Show controls" : "Hide controls";
+  $("stripToggle").setAttribute("aria-expanded", String(!hide));
+  $("stripMode").textContent = hide ? `Showing: ${textOn ? "Plus description checks" : checksOn ? "With Petition Check" : "Form as it is today"}. ` : "";
+});
 $("abOff").addEventListener("click", () => { checksOn = false; textOn = false; refreshSide(); if (step === "summary") render(); });
 $("abOn").addEventListener("click", () => { checksOn = true; textOn = false; refreshSide(); if (step === "summary") render(); });
 $("abText").addEventListener("click", () => { checksOn = true; textOn = true; refreshSide(); if (step === "summary") render(); });

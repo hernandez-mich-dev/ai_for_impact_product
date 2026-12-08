@@ -40,6 +40,13 @@ hr{ border:0; border-top:1px solid var(--ct-hair); margin:20px 0 }
 .demo-load button{ font:inherit; font-size:13px; background:transparent; color:var(--demo-ink); border:1px solid #6b7480; border-radius:999px; padding:4px 10px; min-height:30px; cursor:pointer }
 .demo-load button:hover{ border-color:var(--demo-accent) }
 .demo-strip :focus-visible{ outline-color:var(--demo-accent) }
+/* Hiding the controls keeps the line that says this is a mock, and names the version on screen. */
+.strip-toggle{ font:inherit; font-size:12px; margin-left:8px; background:transparent; color:var(--demo-ink); border:1px solid #6b7480; border-radius:999px; padding:2px 10px; min-height:24px; cursor:pointer }
+.strip-toggle:hover{ border-color:var(--demo-accent) }
+.strip-mode{ display:none; color:var(--demo-accent); font-weight:700 }
+.demo-strip.collapsed .strip-mode{ display:inline }
+.demo-strip.collapsed .demo-tools, .demo-strip.collapsed .demo-page{ display:none }
+.demo-strip.collapsed .demo-in{ padding-top:4px; padding-bottom:4px }
 
 /* -------------------------------------------- court-style page furniture */
 .ct-header{ background:var(--ct-teal); border-bottom:1px solid var(--ct-navy); background-image:linear-gradient(to bottom,#236f86,#1a5466) }
