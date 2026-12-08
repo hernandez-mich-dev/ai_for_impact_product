@@ -132,6 +132,8 @@ select:focus, input[type="text"]:focus, textarea:focus{ border-color:#66afe9; ou
 .pc-body > p.sub{ margin:0 0 12px; color:#555 }
 .pc-body h5{ font:700 14px "Open Sans",sans-serif; margin:14px 0 6px }
 .pc .none{ margin:0; color:#777 }
+.pc-copy{ display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; margin:0 0 4px }
+.pc-copy span{ font-size:12px; color:#555 }
 .flags{ list-style:none; margin:0; padding:0; display:grid; gap:8px }
 .flag{ border:1px solid var(--ct-line); border-left-width:5px; border-radius:2px; padding:9px 12px; background:#f7f7f7 }
 .flag.gap{ background:var(--warn-bg); border-color:var(--warn-bd); border-left-color:#f0ad4e }

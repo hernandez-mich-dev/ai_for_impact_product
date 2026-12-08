@@ -271,5 +271,23 @@ expect("person present: a question on the incident, quoting the words", t2_prese
 expect("could not read and person present stay within 70 words", [t2_unread, t2_attached, t2_present].flat().filter(m => !fits70(m)).map(m => m.id), []);
 expect("every text message says which box it read", [inPlace, longDate, away, worst, t2_told, t2_rel, t2_cruelty, t2_kid, t2_several, t2_unread, t2_attached, t2_present].flat().filter(r => !r.from || !r.fromText).map(r => r.id), []);
 expect("text checks say nothing about a plain description", runTextChecks(form({ incidents: [inc("10/14/2026", "My work")] })).map(r => r.id), []);
+
+// Copying the open items: the same words as the page, nothing added.
+const { itemsAsText, openItems } = await import("../src/form/copy-text.js");
+const COPY_STEPS = ["filing", "household", "respondent", "relationship", "acts", "incidents", "relief"];
+const COPY_NAMES = { filing: "Filing Reason", household: "Household Members", respondent: "Respondent", relationship: "Relationship", acts: "Committed Acts", incidents: "Incident Details", relief: "Relief" };
+const oneInc = form({ petitioner: "Jordan Avery", respondent: { name: "Morgan Hale", address: "", dob: "01/01/1990" }, reasons: ["stalking"], relGroup: "nonfamily", relLine: "stalking", acts: ["stalking"], incidents: [inc("10/14/2026", "My work")] });
+const oneMsgs = runChecks(oneInc, TODAY);
+const oneText = itemsAsText(oneMsgs, COPY_STEPS, COPY_NAMES);
+const stalk = oneMsgs.find(m => m.id === "stalkingFew");
+expect("copy: the heading counts the open items", [oneText.split("\n")[0]], [`Petition Check: ${openItems(oneMsgs).length} ${openItems(oneMsgs).length === 1 ? "item" : "items"} to look at before filing`]);
+expect("copy: says it is information and that nothing blocks filing", [oneText.split("\n")[1]], ["Legal information, not legal advice. None of these stops a petition from being filed."]);
+expect("copy: carries the message, its scenario and its source address word for word", [oneText.includes(stalk.text), oneText.includes(`For example: ${stalk.example}`), oneText.includes("https://www.in.gov/courts/iocs/files/center-bb-po-form-po-0102.pdf")], [true, true, true]);
+expect("copy: every open item is in it, each under its step", [openItems(oneMsgs).every(m => oneText.includes(m.text)), oneText.includes("\nIncident Details\n")], [true, true]);
+const twoMsgs = runChecks({ ...oneInc, incidents: [inc("10/14/2026", "My work"), inc("11/02/2026", "My home")] }, TODAY);
+expect("copy: a Count met note is not an open item", [twoMsgs.some(m => m.kind === "ok"), itemsAsText(twoMsgs, COPY_STEPS, COPY_NAMES).includes("Count met")], [true, false]);
+expect("copy: adds no advice wording of its own", [ADVICE_PHRASES.test(itemsAsText([], COPY_STEPS, COPY_NAMES))], [false]);
+const copyText = itemsAsText([...oneMsgs, ...longDate], COPY_STEPS, COPY_NAMES);
+expect("copy: an item from a description says where it was read", [copyText.includes("Question (from the description): Incident 1’s date box says")], [true]);
 console.log(failed ? `\n${failed} failed` : "\nall passed");
 process.exit(failed ? 1 : 0);

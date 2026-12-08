@@ -1,10 +1,11 @@
 import "./form.css";
 import { esc, toast } from "../util.js";
-import { initSafeExit } from "../safe-exit.js";
+import { initSafeExit, beforeSafeExit } from "../safe-exit.js";
 import { runTextChecks } from "./text-checks.js";
 import { COUNTIES } from "./places.js";
 import { runChecks } from "./checks.js";
 import { KIND_LABEL, FORM_HELP } from "./messages.js";
+import { itemsAsText, openItems } from "./copy-text.js";
 
 /* ================================================================
    Form demo: seven steps of the court's online form, mocked, with a
@@ -410,7 +411,10 @@ function renderChecksPanel(){
   let list;
   if (step === "summary"){
     const groups = formSteps.map(s => [s, all.filter(m => m.step === s)]).filter(([, l]) => l.length);
-    list = groups.length ? groups.map(([s, l]) => `<h5>${esc(STEP_NAME[s])}</h5>${flagList(l)}`).join("") : `<p class="none">Nothing to show for these answers.</p>`;
+    const n = openItems(all).length;
+    // The open items as plain text, for the filer to take elsewhere. The text is built when the button is pressed.
+    const copyRow = n ? `<div class="pc-copy"><button class="btn btn-default btn-xs" type="button" id="copyItems">Copy ${n === 1 ? "this item" : `these ${n} items`}</button><span>Copies ${n === 1 ? "it" : "them"} as plain text, with sources. The text repeats parts of your answers.</span></div>` : "";
+    list = groups.length ? `${copyRow}${groups.map(([s, l]) => `<h5>${esc(STEP_NAME[s])}</h5>${flagList(l)}`).join("")}` : `<p class="none">Nothing to show for these answers.</p>`;
   } else {
     const here = all.filter(m => m.step === step && !m.fromText);   // text messages are on the incident cards
     // Messages that compare a later step with this one are shown here too, under the name of that step.
@@ -520,6 +524,27 @@ $("stepNav").addEventListener("click", e => {
   if (formErrors(step).length){ tried.add(step); render(); body.querySelector(".alert.danger")?.scrollIntoView({ block: "center" }); return; }
   tried.delete(step); go(LIVE[i + 1]);
 });
+/* Copy the open items. The clipboard API needs a secure page (localhost or https); the fallback
+   covers the built files opened some other way. */
+let copied = false;
+async function copyOut(text){
+  try { await navigator.clipboard.writeText(text); return true; } catch {}
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = text; ta.setAttribute("readonly", ""); ta.style.cssText = "position:fixed;top:0;left:0;opacity:0";
+    document.body.append(ta); ta.select();
+    const ok = document.execCommand("copy"); ta.remove(); return ok;
+  } catch { return false; }
+}
+$("pc").addEventListener("click", async e => {
+  if (e.target.id !== "copyItems") return;
+  const all = checks(), n = openItems(all).length;
+  const ok = await copyOut(itemsAsText(all, formSteps, STEP_NAME));
+  if (ok) copied = true;
+  toast(ok ? `Copied ${n} ${n === 1 ? "item" : "items"}` : "Could not copy from this browser");
+});
+// Safe exit tries to empty the clipboard if this page put something on it. Best effort: the browser may refuse.
+beforeSafeExit(() => { if (copied) navigator.clipboard?.writeText("").catch(() => {}); });
 $("abOff").addEventListener("click", () => { checksOn = false; textOn = false; refreshSide(); if (step === "summary") render(); });
 $("abOn").addEventListener("click", () => { checksOn = true; textOn = false; refreshSide(); if (step === "summary") render(); });
 $("abText").addEventListener("click", () => { checksOn = true; textOn = true; refreshSide(); if (step === "summary") render(); });
