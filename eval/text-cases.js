@@ -64,11 +64,18 @@ export const CORPUS_RUNS = [
     expected: ["C09.0", "P05.0", "M01.0", "T04.0", "T07.0", "T12.0", "R02.0", "HR2.0", "HM2.0"], either: ["R01.0", "HR1.0", "A04.0"] },
   { rule: "householdNamed", name: "paragraph as the description, Sam Avery in the household and not marked", setup: (c) => ({ inc: { details: c.text }, form: { household: [{ name: "Sam Avery", protected: false }] } }),
     expected: [] },
+  { rule: "couldNotRead", name: "paragraph as the description", setup: (c) => ({ inc: { details: c.text } }),
+    expected: ["C14.0"] },   // the one paragraph in Spanish
+  { rule: "witnessNamed", name: "paragraph as the description, Dale Reed and Tasha Avery known to the form, neither on this witness list",
+    setup: (c) => ({ inc: { details: c.text }, form: { household: [{ name: "Tasha Avery", protected: true }, { name: "Dale Reed", protected: true }] } }),
+    expected: [] },   // F03.0 has Dale Reed as the one who shoved her and HS3.0 has "According to my friend Tasha"; neither says the person was there with the filer
   { rule: "placesElsewhere", name: "paragraph typed into the Place box", setup: (c) => ({ inc: { place: c.text, details: "He was there." }, form: { county: "Allen", countyReasons: ["happened"] } }),
     expected: [] }
 ];
 
 const d = (details, extra = {}) => ({ details, ...extra });
+const dana = { date: "10/14/2026", place: "My work", details: "He waited by my car.", witnesses: [{ name: "Jordan Avery", self: true }, { name: "Dana Whitfield", self: false }], files: [] };
+const known = { household: [{ name: "Riley Avery", protected: true }], moreIncidents: [dana] };
 const riley = { household: [{ name: "Riley Avery", protected: false }] };
 const p = (place) => ({ place, details: "He would not let me leave." });
 const place = (where) => ({ date: "10/14/2026", place: where, details: "He would not let me leave.", witnesses: [{ name: "Jordan Avery", self: true }], files: [] });
@@ -282,6 +289,53 @@ export const SEEDED = [
   { id: "I08", rule: "householdNamed", fire: "no", note: "Past a room", inc: d("He dragged me past Riley's room."), form: riley },
   { id: "I09", rule: "householdNamed", fire: "no", note: "Not on the Household Members step", inc: d("He slapped Riley across the face.") },
   { id: "I10", rule: "householdNamed", fire: "no", note: "A different name on the step", inc: d("He slapped Riley across the face."), form: { household: [{ name: "Sam Avery", protected: false }] } },
+
+  /* ---------------- Rule 5: could not read ---------------- */
+  { id: "U01", rule: "couldNotRead", fire: "yes", note: "Spanish with accents", inc: d("El 3 de mayo de 2026, en mi apartamento, me golpeó en la cara y me quitó el teléfono.") },
+  { id: "U02", rule: "couldNotRead", fire: "yes", note: "Spanish typed without accents", inc: d("No me dejo salir de la casa y me pego en la cara") },
+  { id: "U03", rule: "couldNotRead", fire: "yes", note: "French", inc: d("Il est venu chez moi et il a cassé la fenêtre de ma chambre.") },
+  { id: "U04", rule: "couldNotRead", fire: "yes", note: "Chinese", inc: d("他在我的公寓外面等了一个小时") },
+  { id: "U05", rule: "couldNotRead", fire: "yes", note: "Same as above", inc: d("Same as above.") },
+  { id: "U06", rule: "couldNotRead", fire: "yes", note: "See Attachment", inc: d("See Attachment", { files: ["incident-2.pdf"] }) },
+  { id: "U07", rule: "couldNotRead", fire: "yes", note: "See incident 1", inc: d("see incident 1") },
+  { id: "U08", rule: "couldNotRead", fire: "yes", note: "N/A", inc: d("N/A") },
+  { id: "U09", rule: "couldNotRead", fire: "yes", note: "Short Spanish", inc: d("Me pegó.") },
+  { id: "U10", rule: "couldNotRead", fire: "yes", note: "Half English, half Spanish", inc: d("He came to my house y me dijo que me iba a matar, then he left.") },
+  { id: "U11", rule: "couldNotRead", fire: "yes", note: "A pointer inside a sentence", inc: d("It is the same thing as I wrote above for the first one.") },
+
+  { id: "X01", rule: "couldNotRead", fire: "no", note: "Three words of English", inc: d("He hit me.") },
+  { id: "X02", rule: "couldNotRead", fire: "no", note: "Terse English with no small words", inc: d("Punched me twice, kicked me, broke two ribs Friday.") },
+  { id: "X03", rule: "couldNotRead", fire: "no", note: "English with an accented name", inc: d("José came to my house and he kicked the door in.") },
+  { id: "X04", rule: "couldNotRead", fire: "no", note: "English with Spanish place names", inc: d("He came to La Casa de Tacos on Calle Ocho and yelled at me.") },
+  { id: "X05", rule: "couldNotRead", fire: "no", note: "Lower case, no punctuation", inc: d("i dont have exact dates but he punched me in the face at least 3 times this year") },
+  { id: "X06", rule: "couldNotRead", fire: "no", note: "An attachment mentioned in a full description", inc: d("He sent me 30 texts in an hour. See the attached screenshots for what they said.") },
+  { id: "X07", rule: "couldNotRead", fire: "no", note: "The word same in a sentence", inc: d("He did the same thing he did before and waited by my car.") },
+  { id: "X08", rule: "couldNotRead", fire: "no", note: "A quoted threat in Spanish", inc: d("He stood at my door and yelled te voy a matar until my neighbor came out.") },
+  { id: "X09", rule: "couldNotRead", fire: "no", note: "Numbers and times", inc: d("10/14/2026 9:30 pm 14 calls, 3 voicemails, 2 emails.") },
+
+  /* ---------------- Rule 7: a person the description says was there, not on that incident's witness list ----------------
+     These cases put Riley Avery on the Household Members step, and Dana Whitfield on another incident's witness list. */
+  { id: "K01", rule: "witnessNamed", fire: "yes", note: "Was with me", inc: d("Dana was with me when he blocked the door."), form: known },
+  { id: "K02", rule: "witnessNamed", fire: "yes", note: "Saw it", inc: d("He grabbed my arm. Dana saw him do it."), form: known },
+  { id: "K03", rule: "witnessNamed", fire: "yes", note: "And I", inc: d("Dana and I were leaving when he blocked the door."), form: known },
+  { id: "K04", rule: "witnessNamed", fire: "yes", note: "In front of a household member", inc: d("He screamed at me in front of Riley."), form: known },
+  { id: "K05", rule: "witnessNamed", fire: "yes", note: "With my coworker", inc: d("I was walking to my car with my coworker Dana when he came up behind us."), form: known },
+  { id: "K06", rule: "witnessNamed", fire: "yes", note: "Called 911", inc: d("He kicked the door. Riley called 911 from the bedroom."), form: known },
+  { id: "K07", rule: "witnessNamed", fire: "yes", note: "A person the form does not hold", inc: d("My friend Tasha was with me when he blocked the door."), form: known },
+  { id: "K08", rule: "witnessNamed", fire: "yes", note: "No name, only my son", inc: d("He screamed at me in front of my son."), form: known },
+  { id: "K09", rule: "witnessNamed", fire: "yes", note: "Present, said another way", inc: d("Dana had just walked up when he started yelling."), form: known },
+
+  { id: "J01", rule: "witnessNamed", fire: "no", note: "Already on this incident's list", inc: d("Dana was with me when he blocked the door.", { witnesses: [{ name: "Jordan Avery", self: true }, { name: "Dana Whitfield", self: false }] }), form: known },
+  { id: "J02", rule: "witnessNamed", fire: "no", note: "On the list by first name only", inc: d("Dana saw him do it.", { witnesses: [{ name: "Jordan Avery", self: true }, { name: "Dana", self: false }] }), form: known },
+  { id: "J03", rule: "witnessNamed", fire: "no", note: "Called afterward", inc: d("He left and I called Dana afterward."), form: known },
+  { id: "J04", rule: "witnessNamed", fire: "no", note: "Was not there", inc: d("Dana was not there that day, so I walked out alone."), form: known },
+  { id: "J05", rule: "witnessNamed", fire: "no", note: "Was somewhere else", inc: d("Dana was at work that day, so I walked out alone."), form: known },
+  { id: "J06", rule: "witnessNamed", fire: "no", note: "Someone else's relative", inc: d("He was with Dana’s brother when he drove past."), form: known },
+  { id: "J07", rule: "witnessNamed", fire: "no", note: "The Respondent's own name", inc: d("Morgan was there when I got home and would not leave."), form: known },
+  { id: "J08", rule: "witnessNamed", fire: "no", note: "Before she arrived", inc: d("He left before Dana saw him."), form: known },
+  { id: "J09", rule: "witnessNamed", fire: "no", note: "A threat about a child", inc: d("He said he would come back when Riley was home."), form: known },
+  { id: "J10", rule: "witnessNamed", fire: "no", note: "Picking up a child", inc: d("I had just dropped Riley at school when he pulled up next to my car."), form: known },
+  { id: "J11", rule: "witnessNamed", fire: "no", note: "A name inside another word", inc: d("He was parked on Danauer Street. Rileyville is where he lives."), form: known },
 
   /* ---------------- Rule 13: every Place box names somewhere else ----------------
      The filing county is Allen, with "the incidents happened in this county" checked, unless

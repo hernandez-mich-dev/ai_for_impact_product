@@ -106,6 +106,13 @@ export const FORM_MESSAGES = {
   dateDiffers: (i, box, seen) => ({ kind: "question", src: [FORM],
     text: `Incident ${i}’s date box says ${box}, and its description mentions ${seen}. The form asks for each incident’s date, which can be approximate. Is the date in the box the one you mean?`,
     example: "If both are one event, the petition would give two dates for it. If they are two events, the form asks for each as its own incident." }),
+  couldNotRead: (i, why, seen) => ({ kind: "info", src: [],
+    text: why === "attachment" ? `Incident ${i}’s description says “${seen}”. The description checks do not read attached files, so the description of this incident was not checked.`
+      : why === "pointer" ? `Incident ${i}’s description says “${seen}”. The description checks read each box on its own, so the description of this incident was not checked.`
+      : `Incident ${i}’s description (“${seen}”) does not look like English. The description checks read English only, so it was not checked.` }),
+  witnessNamed: (i, seen, name) => ({ kind: "question", src: [FORM, pet("paragraph 8")],
+    text: `Incident ${i}’s description says “${seen}”, and ${name} is not on its witness list. The form asks for the names of all of the people who were present during the incident. Was ${name} there?`,
+    example: "The petition would name this person in the description and leave them off the list of people who were present." }),
   secondHand: (i, seen) => ({ kind: "question", src: [FORM, src(8, 9)],
     text: `Your name is on incident ${i}’s witness list, and its description says “${seen}”. The form asks for your own name if you were present. Were you there?`,
     example: "A petition based on information from other people, and not on what you personally observed, must have affidavits attached from the people with personal knowledge. They also testify if a hearing is set." }),

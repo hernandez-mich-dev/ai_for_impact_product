@@ -13,7 +13,8 @@ const baseForm = (inc, extra = {}) => ({
   county: "Allen", countyReasons: ["live", "happened"],
   reasons: ["stalking"], relGroup: "nonfamily", relLine: "stalking", acts: ["stalking"], household: [], relief: ["self"],
   petitioner: "Jordan Avery", respondent: { name: "Morgan Hale", address: "Fort Wayne, IN" },
-  incidents: [{ date: "10/14/2026", place: "Outside my work", details: "", witnesses: [me], files: [], ...inc }], ...extra
+  ...extra, moreIncidents: undefined,
+  incidents: extra.incidents || [{ date: "10/14/2026", place: "Outside my work", details: "", witnesses: [me], files: [], ...inc }, ...(extra.moreIncidents || [])]
 });
 const fires = (form) => runTextChecks(form).map(r => ({ id: r.id, seen: r.seen }));
 const shown = (inc) => inc.details && !/^He would not let me leave\.$/.test(inc.details) ? inc.details : inc.place;

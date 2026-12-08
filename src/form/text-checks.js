@@ -1,5 +1,5 @@
 import { FORM_MESSAGES as M } from "./messages.js";
-import { formats, within, dates, elsewhere, sentences, reported, relation, act, repeats, aimedAt, FAMILY_TELLER_WORDS } from "./signals.js";
+import { formats, within, dates, elsewhere, sentences, reported, relation, act, repeats, aimedAt, unreadable, present, FAMILY_TELLER_WORDS } from "./signals.js";
 import { parseIncidentDate } from "./checks.js";
 import { COUNTIES, STATE_NAMES, STATE_CODES } from "./places.js";
 
@@ -24,7 +24,7 @@ import { COUNTIES, STATE_NAMES, STATE_CODES } from "./places.js";
    ================================================================ */
 const PER_INCIDENT = 2;                       // at most this many text messages on one incident
 // Shown first to last: safety, this incident's own fields, other pages, then the description itself.
-const PRIORITY = ["privateDetails", "dateDiffers", "secondHand", "relationWord", "actNotChecked", "householdNamed", "severalEvents"];
+const PRIORITY = ["privateDetails", "couldNotRead", "dateDiffers", "secondHand", "witnessNamed", "relationWord", "actNotChecked", "householdNamed", "severalEvents"];
 const ACT_BOX = { harm: "the Respondent did cause physical harm to me", animal: "the Respondent committed an act of animal cruelty" };
 const KIN_LINES = ["blood", "marriage", "guardian", "ward", "custodian", "foster", "minor"];
 const same = (a, b) => String(a || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim() === String(b || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
@@ -42,6 +42,11 @@ export function runTextChecks(form){
 
   const nameWords = String(resp.name || "").split(/\s+/).filter(w => w.length >= 3).map(w => w.replace(/[^A-Za-z’'-]/g, "")).filter(Boolean);
   const aboutRespondent = new RegExp(`\\b(?:he|she|they|him|her|them|his|their|respondent${nameWords.map(w => `|${w}`).join("")})\\b`, "i");
+
+  // Names the form already holds, other than the filer and the Respondent.
+  const people = [...new Set([...(form.household || []).map(h => h.name), ...incidents.flatMap(inc => (inc.witnesses || []).filter(w => !w.self).map(w => w.name))]
+    .map(name => String(name || "").trim()).filter(name => name.split(/\s+/)[0].length >= 3
+      && !same(name, form.petitioner) && !nameWords.some(w => same(w, name.split(/\s+/)[0]))))];
 
   incidents.forEach((inc, i) => {
     const n = i + 1, here = [];
@@ -68,6 +73,14 @@ export function runTextChecks(form){
       add("privateDetails", M.privateDetails(n, list(found.map(([what, hit]) => `${what} (“${hit.text}”)`)), where), found.map(([, hit]) => hit.text), where);
     }
 
+    /* Rule 5, could not read. The box only points somewhere else ("See Attachment", "same as
+       above") or is not in English. This describes the checks, not the petition: without it,
+       silence on such a box could be taken as "nothing found". When it shows, every rule below
+       is skipped for this incident, because they read English sentences. */
+    const cannot = unreadable(inc.details);
+    if (cannot) add("couldNotRead", M.couldNotRead(n, cannot.why, cannot.text), [cannot.text]);
+    const readable = !cannot;
+
     /* Rule 6, a date in the description that differs from the date box. Fires only when the box
        holds a real date, the description gives at least one date for something the Respondent
        did (the sentence mentions the Respondent, and the date is not a "since" or "before"
@@ -75,7 +88,7 @@ export function runTextChecks(form){
        the description agrees with the box. One day apart counts as
        agreeing: the box is labelled "on or about", and one night can span two dates. */
     const box = parseIncidentDate(inc.date);
-    if (box.kind === "full" || box.kind === "month"){
+    if (readable && (box.kind === "full" || box.kind === "month")){
       const inText = dates(inc.details);
       const agrees = (d) => {
         const year = d.year ?? box.date.getFullYear();
@@ -95,17 +108,31 @@ export function runTextChecks(form){
        One sentence in the filer's own voice ("He punched me.") keeps it quiet. When the filer
        is not on the list, the field check already asks, so this says nothing. */
     const onList = (inc.witnesses || []).some(w => w.self || (form.petitioner && same(w.name, form.petitioner)));
-    if (onList){
+    if (readable && onList){
       const tellers = { respondentWords: nameWords, skipTellers: form.relGroup === "family" && KIN_LINES.includes(form.relLine) ? FAMILY_TELLER_WORDS : [] };
       const about = parts.filter(p => aboutRespondent.test(p.text));
       const told = about.map(p => reported(p.text, tellers));
       if (about.length && told.every(Boolean)) add("secondHand", M.secondHand(n, told[0]), [told[0]]);
     }
 
+    /* Rule 7, a person the description says was there who is not on this incident's witness
+       list. Only for names the form already holds: household members, and people typed as
+       witnesses on another incident. The Respondent and the filer are left out. */
+    if (readable){
+      const listed = (inc.witnesses || []).map(w => String(w.name || ""));
+      const onThisList = (name) => listed.some(l => same(l, name) || same(l.split(/\s+/)[0], name.split(/\s+/)[0]));
+      for (const name of people){
+        const first = name.split(/\s+/)[0];
+        if (onThisList(name)) continue;
+        const hit = parts.map(p => present(p.text, first)).find(Boolean);
+        if (hit){ add("witnessNamed", M.witnessNamed(n, hit, name), [hit]); break; }
+      }
+    }
+
     /* Rule 9, a relationship word against the Relationship step. Fires only when that step says
        "not a family or household member" AND the description ties a partner or blood-relative
        word to the Respondent. */
-    if (form.relGroup === "nonfamily"){
+    if (readable && form.relGroup === "nonfamily"){
       const rel = relation(inc.details, nameWords);
       if (rel) add("relationWord", M.relationWord(n, rel.text, rel.kind === "kin"), [rel.text], "description", "relationship");
     }
@@ -115,13 +142,13 @@ export function runTextChecks(form){
        cruelty: only when the Relationship step says family or household member, because that
        box is worded around one. */
     const acts = form.acts || [];
-    const said = parts.map(p => act(p.text, nameWords)).filter(Boolean)
+    const said = (readable ? parts : []).map(p => act(p.text, nameWords)).filter(Boolean)
       .find(a => !acts.includes(a.box) && (a.box !== "animal" || form.relGroup === "family"));
     if (said) add("actNotChecked", M.actNotChecked(n, said.text, ACT_BOX[said.box]), [said.text], "description", "acts");
 
     /* Rule 12, a household member the description says an act or threat was aimed at, who is on
        the Household Members step without "Needs Protected". */
-    for (const person of form.household || []){
+    for (const person of readable ? form.household || [] : []){
       const first = String(person.name || "").trim().split(/\s+/)[0] || "";
       if (person.protected || first.length < 3 || nameWords.some(w => same(w, first))) continue;
       const hit = parts.map(p => aimedAt(p.text, first)).find(Boolean);
@@ -134,7 +161,7 @@ export function runTextChecks(form){
        day", "another time", "every day". */
     const reasons = form.reasons || [];
     const basis = reasons.includes("stalking") ? "stalking" : reasons.length === 1 && reasons[0] === "harassment" ? "harassment" : null;
-    if (basis && incidents.length === 1){
+    if (readable && basis && incidents.length === 1){
       const days = dates(inc.details).filter(d => !d.context && (aboutRespondent.test(d.sentence) || IT_HAPPENED.test(d.sentence)));
       const distinct = days.filter((d, k) => days.findIndex(e => e.month === d.month && e.day === d.day) === k);
       const phrase = parts.filter(p => aboutRespondent.test(p.text)).map(p => repeats(p.text, nameWords)).find(Boolean);

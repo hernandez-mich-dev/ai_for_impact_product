@@ -210,7 +210,7 @@ const samples = [...Object.entries(FORM_MESSAGES).map(([k, fn]) => [k, whole(fn(
 const advice = samples.filter(([, text]) => ADVICE_PHRASES.test(text)).map(([k]) => k);
 expect(`advice test on ${samples.length} messages`, advice, []);
 const noSource = Object.entries(FORM_MESSAGES).filter(([k, fn]) => !fn(1, "example", "example").src.length).map(([k]) => k);
-expect("only the plain consistency messages have no source", noSource, ["dateFuture", "sameName", "protectedIsRespondent"]);
+expect("only the plain consistency messages, and the one that describes the checks, have no source", noSource, ["dateFuture", "sameName", "protectedIsRespondent", "couldNotRead"]);
 
 expect("every help line names a source", Object.entries(FORM_HELP).filter(([, h]) => !h.src.length).map(([k]) => k), []);
 const words = (t) => t.trim().split(/\s+/).length;
@@ -221,7 +221,7 @@ expect("every message labelled Question asks one", all.filter(([, m]) => m.kind 
 expect("no message labelled Good to know or Count met asks a question", all.filter(([, m]) => (m.kind === "info" || m.kind === "ok") && m.text.includes("?")).map(([k]) => k), []);
 const withEg = [...Object.entries(FORM_MESSAGES).map(([k, fn]) => [k, fn(1, "example", "example")]), ...Object.entries(FORM_HELP)].filter(([, m]) => m.example);
 expect("a message with a scenario also names a source", withEg.filter(([, m]) => !m.src.length).map(([k]) => k), []);
-expect("messages that carry a scenario so far (every page)", withEg.map(([k]) => k), ["stalkingFew", "harassmentOne", "notWitness", "notWitnessAny", "seeAttachment", "privateDetails", "dateDiffers", "secondHand", "relationWord", "actNotChecked", "householdNamed", "severalEvents", "placesElsewhere", "dateNotDate", "sameDatePlace", "protectedNotInRelief", "reliefNoProtected", "reliefHarassmentOnly", "reliefHearing", "harassmentOnly", "dvNotFamily", "dvAlsoNotFamily", "relNotReason", "noCharges", "reasonNotAct", "actNotReason", "dvNoActs", "dvActNotReason", "respondentId", "harassmentNoAddress", "noAddress", "respondentMinor", "twoPeople", "countyLive"]);
+expect("messages that carry a scenario so far (every page)", withEg.map(([k]) => k), ["stalkingFew", "harassmentOne", "notWitness", "notWitnessAny", "seeAttachment", "privateDetails", "dateDiffers", "witnessNamed", "secondHand", "relationWord", "actNotChecked", "householdNamed", "severalEvents", "placesElsewhere", "dateNotDate", "sameDatePlace", "protectedNotInRelief", "reliefNoProtected", "reliefHarassmentOnly", "reliefHearing", "harassmentOnly", "dvNotFamily", "dvAlsoNotFamily", "relNotReason", "noCharges", "reasonNotAct", "actNotReason", "dvNoActs", "dvActNotReason", "respondentId", "harassmentNoAddress", "noAddress", "respondentMinor", "twoPeople", "countyLive"]);
 
 // Text checks: wording only. Whether they fire correctly is scored by eval/text-checks.mjs.
 const { runTextChecks } = await import("../src/form/text-checks.js");
@@ -261,7 +261,15 @@ expect("two-signal messages stay within 70 words in the longest versions", [t2_t
 expect("at most two text messages on one incident, in priority order",
   textForm({ household: [{ name: "Riley Avery", protected: false }] }, "My ex-husband Morgan punched me and threatened to take Riley. My number is 260-555-0142. The next day he came back.").map(r => r.id), ["privateDetails", "relationWord"]);
 expect("the worked examples in the demo raise no text message", [textForm({}, "He was waiting by my car when I finished my shift and stood in front of the door so I could not get in."), textForm({}, "He followed me from the bus stop to my building and waited outside for about an hour.")].flat().map(r => r.id), []);
-expect("every text message says which box it read", [inPlace, longDate, away, worst, t2_told, t2_rel, t2_cruelty, t2_kid, t2_several].flat().filter(r => !r.from || !r.fromText).map(r => r.id), []);
+const t2_unread = textForm({ acts: [] }, "El 3 de mayo me golpeó en la cara y me quitó el teléfono. Mi número es 260-555-0142.");
+expect("could not read: shown with the private-details note, and nothing else is said about that description", t2_unread.map(r => `${r.id}:${r.kind}`), ["privateDetails:info", "couldNotRead:info"]);
+expect("could not read: quotes the opening words only", t2_unread[1].seen, ["El 3 de mayo me …"]);
+const t2_attached = textForm({}, "See Attachment.");
+expect("could not read: an attachment is said not to be read", [t2_attached[0].id, t2_attached[0].text.includes("do not read attached files")], ["couldNotRead", true]);
+const t2_present = textForm({ household: [{ name: "Riley Jordan Avery-Whitfield", protected: true }] }, "He screamed at me in front of my little daughter Riley until the neighbors came out.");
+expect("person present: a question on the incident, quoting the words", t2_present.map(r => `${r.id}:${r.kind}:${r.seen[0]}`), ["witnessNamed:question:in front of my little daughter Riley"]);
+expect("could not read and person present stay within 70 words", [t2_unread, t2_attached, t2_present].flat().filter(m => !fits70(m)).map(m => m.id), []);
+expect("every text message says which box it read", [inPlace, longDate, away, worst, t2_told, t2_rel, t2_cruelty, t2_kid, t2_several, t2_unread, t2_attached, t2_present].flat().filter(r => !r.from || !r.fromText).map(r => r.id), []);
 expect("text checks say nothing about a plain description", runTextChecks(form({ incidents: [inc("10/14/2026", "My work")] })).map(r => r.id), []);
 console.log(failed ? `\n${failed} failed` : "\nall passed");
 process.exit(failed ? 1 : 0);

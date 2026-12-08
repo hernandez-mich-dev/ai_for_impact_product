@@ -195,6 +195,8 @@ const PAGE_EXAMPLES = {
     ["actword", "Act not checked", () => base(s => { s.incidents[0].details += " He punched me in the arm when I tried to get past."; })],
     ["member", "Household member named", () => base(s => { s.household.push({ last: "Avery", first: "Sam", dob: "", age: "6", protected: false }); s.incidents[1].details = "He grabbed Sam by the arm outside my apartment building and would not let go."; })],
     ["several", "Two events in one box", () => base(s => { s.incidents.length = 1; s.incidents[0].details = "On October 14 he was waiting by my car when I finished my shift. The next day he followed me home."; })],
+    ["present", "Person not on the witness list", () => base(s => { s.incidents[1].details = "Dana and I were walking from the bus stop when he followed us to my building and waited outside for about an hour."; })],
+    ["unread", "Not in English", () => base(s => { s.incidents[1].details = "Me siguió desde la parada del autobús hasta mi edificio y esperó afuera como una hora."; })],
     ["elsewhere", "Places in another county", () => base(s => { s.incidents[0].place = "Parking lot outside my work, Marion County"; s.incidents[1].place = "Outside my apartment building, Marion County"; })],
     ["same", "Same date and place twice", () => base(s => { s.incidents[1].date = s.incidents[0].date; s.incidents[1].place = s.incidents[0].place; })],
     CLEAN

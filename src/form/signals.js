@@ -287,6 +287,50 @@ export function aimedAt(sentence, firstName){
   return m ? m[0].trim() : null;
 }
 
+/* ---------------------------------------------------------------
+   Text these readers cannot read. unreadable(text) -> { why, text } or null.
+     "attachment"  the box only points to an uploaded file ("See Attachment")
+     "pointer"     the box only points to another box ("same as above", "see incident 1")
+     "language"    it does not look like English
+   "Not English" needs evidence of another language, not just few common English words: a
+   terse English note ("Punched me twice, broke two ribs Friday") is still English.
+   --------------------------------------------------------------- */
+const ENGLISH = new Set("the an and or but she they him her them his their i my we our you it is was were are be been have had to of in on at for with from by that this when then not so if as out up into would will said told came went got did do after before while because about again who what where there here all over down off back until could can just also than very".split(" "));
+const SPANISH = new Set("el la los las de del que y en un una mi mis su sus por con para se lo le es está estaba fue era pero como cuando porque muy más yo él ella nos al ya".split(" "));
+const ATTACHMENT_ONLY = /^(?:please )?see (?:the )?attach(?:ment|ments|ed)(?: [a-z0-9]+){0,3}$/;
+const POINTER_ONLY = /^(?:same|ditto|n ?a|see above|same as (?:above|before|incident \d+|the (?:first|last|previous|other) (?:one|incident))|as (?:stated|described|written) above|see incident \d+|see (?:the )?(?:first|previous|other) incident)$/;
+export function unreadable(text){
+  const src = String(text || "").trim();
+  if (!src) return null;
+  const plain = src.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  if (ATTACHMENT_ONLY.test(plain)) return { why: "attachment", text: src.replace(/[.\s]+$/, "") };
+  if (POINTER_ONLY.test(plain)) return { why: "pointer", text: src.replace(/[.\s]+$/, "") };
+  const letters = [...src].filter(c => /\p{L}/u.test(c));
+  const opening = src.split(/\s+/).slice(0, 5).join(" ") + (src.split(/\s+/).length > 5 ? " …" : "");
+  if (letters.length >= 4 && letters.filter(c => !/\p{Script=Latin}/u.test(c)).length / letters.length > 0.3) return { why: "language", text: opening };
+  const words = src.toLowerCase().match(/\p{L}+/gu) || [];
+  if (words.length < 6) return null;
+  const english = words.filter(w => ENGLISH.has(w)).length / words.length;
+  const foreign = /[áéíóúñüàèìòùâêîôûçãõäöß¿¡]/i.test(src) || words.filter(w => SPANISH.has(w)).length >= 2;
+  return english < 0.25 && foreign ? { why: "language", text: opening } : null;
+}
+
+/* A person the description says was there. present(sentence, firstName) -> the phrase or null.
+   Only for names the form already holds. The name must be the one who was there or saw it
+   ("Dana was with me", "Dana saw him"), or be joined to the filer ("Dana and I", "with Dana"). */
+export function present(sentence, firstName){
+  const src = String(sentence || ""), n = alt([firstName]);
+  const tries = [
+    new RegExp(`\\b${n}(?: [A-Z][a-z]+)? (?:was|were) (?:also )?(?:there|present|with me|home|inside|outside|next to me|beside me|in the (?:room|car|house|kitchen|yard|back ?seat|front seat)|standing|sitting|holding|watching|asleep|sleeping)\\b`),
+    new RegExp(`\\b${n}(?: [A-Z][a-z]+)? (?:also )?(?:saw|heard|watched|witnessed|called 911|called the police|ran|came out|opened the door|answered the door|stood|screamed|cried|pulled (?:him|her|them)|yelled at (?:him|her|them)|told (?:him|her|them))\\b`),
+    new RegExp(`\\b${n} and I\\b|\\b[Mm]e and ${n}\\b(?!['’]s)`),
+    new RegExp(`\\b(?:with|in front of|next to|beside)\\s+(?:my\\s+(?:[a-z]+\\s+){1,2})?${n}\\b(?!['’]s)`)
+  ];
+  const notYet = /\b(?:would|will|if|unless|going to|gonna)\b|['’]ll\b/i;   // "he would come back when Riley was home"
+  for (const re of tries){ const m = src.match(re); if (m && !notYet.test(src.slice(0, m.index)) && !/\b(?:not|never|wasn['’]?t|weren['’]?t|without|before|after|until)\s+$/i.test(src.slice(0, m.index)) && !/^\s+(?:was not|wasn['’]?t|were not)/.test(src.slice(m.index + firstName.length))) return m[0].trim(); }
+  return null;
+}
+
 /* known(text, values) -> the values that appear in the text as whole words, ignoring case and
    punctuation. For looking up what the form already holds: a name, a place, an address. */
 const flat = (s) => ` ${String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()} `;
