@@ -237,7 +237,7 @@ expect("date differs: one question on the incident, quoting the first date", lon
 expect("date differs: repeats the date box as typed", [longDate[0].text.includes("date box says on or about 10/14/2026,")], [true]);
 expect("date differs: the longest version stays within 70 words", [`${longDate[0].text} ${longDate[0].example}`.trim().split(/\s+/).length <= 70], [true]);
 const away = runTextChecks(form({ county: "St. Joseph", countyReasons: ["happened"], incidents: [inc("10/14/2026", "My mother’s house, Vanderburgh County"), inc("11/02/2026", "A parking garage in Louisville, Kentucky")] }));
-expect("places elsewhere: one question about the whole petition, echoed on Filing Reason", away.map(r => `${r.id}:${r.kind}:${r.step}:${r.also}:${r.incident}`), ["placesElsewhere:question:incidents:filing:undefined"]);
+expect("places elsewhere: one note about the whole petition, echoed on Filing Reason", away.map(r => `${r.id}:${r.kind}:${r.step}:${r.also}:${r.incident}`), ["placesElsewhere:info:incidents:filing:undefined"]);
 expect("places elsewhere: quotes what it saw", away[0].seen, ["Vanderburgh County", "Louisville, Kentucky"]);
 expect("places elsewhere: the longest version stays within 70 words", [`${away[0].text} ${away[0].example}`.trim().split(/\s+/).length <= 70], [true]);
 expect("places elsewhere: silent when the county reason is not the incidents", runTextChecks(form({ county: "Allen", countyReasons: ["live"], incidents: [inc("10/14/2026", "Marion County")] })).map(r => r.id), []);
@@ -251,9 +251,9 @@ expect("second-hand: a question on that incident only, quoting the teller", t2_t
 const t2_rel = textForm({ incidents: [{ ...inc("10/14/2026", "My work", [filerW]), details: "x" }, { ...inc("11/02/2026", "My home", [filerW]), details: "Morgan Hale, my ex-boyfriend, texted me 30 times in an hour." }] }, "");
 expect("relationship word: a question, echoed on Relationship", t2_rel.map(r => `${r.id}:${r.kind}:${r.also}:${r.seen[0]}`), ["relationWord:question:relationship:Morgan Hale, my ex-boyfriend"]);
 const t2_cruelty = textForm({ reasons: ["dv", "stalking"], relGroup: "family", relLine: "dating", acts: ["fear", "stalking"], incidents: [{ ...inc("10/14/2026", "My work", [filerW]), details: "x" }, { ...inc("11/02/2026", "My home", [filerW]), details: "He kicked our little dog across the room." }] }, "");
-expect("act not checked: a question, echoed on Committed Acts", t2_cruelty.map(r => `${r.id}:${r.kind}:${r.also}:${r.seen[0]}`), ["actNotChecked:question:acts:kicked our little dog"]);
+expect("act not checked: a note, echoed on Committed Acts", t2_cruelty.map(r => `${r.id}:${r.kind}:${r.also}:${r.seen[0]}`), ["actNotChecked:info:acts:kicked our little dog"]);
 const t2_kid = textForm({ household: [{ name: "Riley Jordan Avery-Whitfield", protected: false }], incidents: [{ ...inc("10/14/2026", "My work", [filerW]), details: "x" }, { ...inc("11/02/2026", "My home", [filerW]), details: "He grabbed my little daughter Riley by the arm." }] }, "");
-expect("household member: a question, echoed on Household Members", t2_kid.map(r => `${r.id}:${r.kind}:${r.also}:${r.seen[0]}`), ["householdNamed:question:household:grabbed my little daughter Riley"]);
+expect("household member: a note, echoed on Household Members", t2_kid.map(r => `${r.id}:${r.kind}:${r.also}:${r.seen[0]}`), ["householdNamed:info:household:grabbed my little daughter Riley"]);
 const t2_several = textForm({}, "On the 3rd of October, 2026 he called 40 times. On the 9th of October, 2026 he came to my work.");
 expect("several events: one question beside the date question, quoting both dates", t2_several.map(r => `${r.id}:${r.kind}`), ["dateDiffers:question", "severalEvents:question"]);
 expect("several events: quotes both dates", t2_several[1].seen, ["3rd of October, 2026", "9th of October, 2026"]);
