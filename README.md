@@ -103,9 +103,9 @@ Sources: **S1** Indiana Instructions for Petition for Order of Protection (OJA-P
 
 | Measure | Result |
 | ------- | ------ |
-| Planted problems caught | 36 of 38 (95%). The proposal's target is 90% |
-| Flags that were not planted problems | 7 of 43 (16%) |
-| Complete petitions with no flags | 5 of 8 |
+| Planted problems caught | 37 of 38 (97%). The proposal's target is 90% |
+| Flags that were not planted problems | 8 of 45 (18%) |
+| Complete petitions with no flags | 4 of 8 |
 
 These numbers are optimistic: the same set was used to fix two pattern gaps ("texting" and "calling" as mediums, and places after "on" or "of"). A fresh set written by someone who hasn't seen the rules will give a fairer score. Known misses: two events in one sentence, and "my phone" read as a medium instead of a place. Known false flags: "Christmas Eve" treated as an approximate date, "15 calls" in one night read as repeated events, and some places phrased without a preposition ("leave his apartment").
 

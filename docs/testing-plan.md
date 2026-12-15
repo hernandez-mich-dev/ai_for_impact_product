@@ -79,7 +79,7 @@ These come from the success measures in our proposal.
 | Disputed flags | Answer to debrief question 3, with the exact flag text | Each one goes on the false-flag list |
 | Stuck points | Facilitator notes where the tester paused, scrolled back and forth, or asked a question | Recorded per tester |
 
-**What we already know before testing.** The "How the checker works" pop-up and `npm run eval` score the checker on 30 fictional petitions with 38 planted problems, plus 8 complete petitions. It catches 36 of 38 (95%); 7 of its 43 flags are not real problems (16%); 5 of 8 complete petitions come back with no flags. The same set was used to fix two pattern gaps, so a fresh set written by a teammate who hasn't seen the rules would give a fairer number.
+**What we already know before testing.** The "How the checker works" pop-up and `npm run eval` score the checker on 30 fictional petitions with 38 planted problems, plus 8 complete petitions. It catches 37 of 38 (97%); 8 of its 45 flags are not real problems (18%); 4 of 8 complete petitions come back with no flags. The same set was used to fix two pattern gaps, so a fresh set written by a teammate who hasn't seen the rules would give a fairer number.
 
 ## 6. Scenario sheet (fictional)
 

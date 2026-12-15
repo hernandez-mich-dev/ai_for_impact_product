@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Form demo (mock): the filing form with and without checks</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bitter:wght@400;500;700&family=Open+Sans:ital,wght@0,400;0,600;0,700;1,400;1,700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<!-- Ours: the demo bar. The line saying this is a mock is always on screen, so the page can never
+     pass for the court's site. The controls under it can be hidden to give the form more room. -->
+<div class="demo-strip" role="region" aria-label="Demo controls">
+  <div class="demo-in">
+    <p class="demo-id"><strong>Petition Check demo.</strong> A mock of the court’s form, not the court’s site. Nothing is filed, saved or sent. <span class="strip-mode" id="stripMode"></span><button type="button" class="strip-toggle" id="stripToggle" aria-expanded="true" aria-controls="demoTools pageExamples">Hide controls</button></p>
+    <div class="demo-tools" id="demoTools">
+      <div class="ab-switch" role="group" aria-label="Compare the form with and without checks">
+        <button type="button" id="abOff" aria-pressed="true">Form as it is today</button>
+        <button type="button" id="abOn" aria-pressed="false">With Petition Check</button>
+        <button type="button" id="abText" aria-pressed="false" title="Also reads the incident descriptions. These checks use patterns and can be wrong.">Plus description checks</button>
+      </div>
+      <div class="demo-load">
+        <span>Whole petition:</span>
+        <button type="button" data-example="gaps">Stalking, one incident</button>
+        <button type="button" data-example="complete">Stalking, two incidents</button>
+        <button type="button" data-example="clear">Clear</button>
+      </div>
+    </div>
+    <div class="demo-page" id="pageExamples" hidden aria-label="Fictional answers for this page"></div>
+  </div>
+</div>
+
+<!-- Below this line the page follows the layout of Indiana's Protection Order E-filing Service. -->
+<header class="ct-header">
+  <div class="container ct-header-in">
+    <span class="ct-brand">Protection Order E-filing <span class="ct-mock">mock</span></span>
+    <div class="ct-actions">
+      <button class="btn btn-info btn-lg" type="button" data-inert="Find an Advocate">Find an Advocate</button>
+      <button class="btn btn-danger btn-lg" id="exitBtn" type="button" aria-label="Safe exit: clear this page and leave">Safe Exit</button>
+    </div>
+  </div>
+</header>
+<div class="ct-subrow"></div>
+
+<main class="container">
+  <p class="ct-userlinks"><span>English</span> | <span>Español</span> | <strong>Jordan Avery</strong> | <span>Log Off</span> | <span>HELP</span></p>
+
+  <div class="layout">
+    <nav class="steps" aria-label="Petition creation process">
+      <h3>Petition Creation Process</h3>
+      <ul class="por-steps" id="stepList"></ul>
+      <div id="summaryLink"></div>
+    </nav>
+
+    <div class="pane">
+      <h3 class="petno">Petition Number: 000000</h3>
+      <section class="formstep" id="stepBody" aria-live="polite"></section>
+      <section class="pc" id="pc" hidden aria-live="polite" aria-labelledby="pcH"></section>
+      <hr>
+      <div class="nav" id="stepNav"></div>
+    </div>
+  </div>
+</main>
+
+<footer class="ct-footer">
+  <div class="container">
+    <h4>About this mock</h4>
+    <p>This page is a class prototype by Team 10, AI for Impact (Northeastern University), built to show a proposal to the Indiana Office of Judicial Administration. It is not a court website and cannot file anything. Petitions are filed through the <a href="https://public.courts.in.gov/porefsp" target="_blank" rel="noopener">Indiana Protection Order E-filing Service</a>.</p>
+    <p>In danger right now? Call 911. National Domestic Violence Hotline: 1-800-799-7233.</p>
+  </div>
+</footer>
+
+<dialog id="incDlg" aria-labelledby="incDlgH">
+  <form method="dialog" id="incForm" novalidate>
+    <div class="modal-header"><h3 id="incDlgH">New Incident</h3></div>
+    <div class="modal-body">
+      <div class="dlg-row">
+        <div class="field">
+          <label for="incDate">Date of Incident (On or about): <span class="req">*</span></label>
+          <input id="incDate" type="text" maxlength="50" placeholder="MM/YYYY OR MM/DD/YYYY" autocomplete="off">
+        </div>
+        <div class="field grow">
+          <label for="incPlace">Place of Incident: <span class="req">*</span></label>
+          <input id="incPlace" type="text" autocomplete="off">
+        </div>
+      </div>
+      <div class="field">
+        <label for="incDetails">Incident Details: <span class="req">*</span></label>
+        <p class="dlg-note">You may upload your prepared incident description after entering "See Attachment" in the incident description box and clicking OK.</p>
+        <textarea id="incDetails" rows="8" maxlength="3000"></textarea>
+        <div class="count"><span id="incCount">0</span>/3000</div>
+      </div>
+      <p class="alert danger" id="incErr" hidden>Date, place and details are all required.</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-default" type="submit" id="incOk"><span class="ic ok" aria-hidden="true">✔</span>OK</button>
+      <button class="btn btn-default" type="button" id="incCancel"><span class="ic no" aria-hidden="true">✖</span>Cancel</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="hhDlg" aria-labelledby="hhDlgH">
+  <form method="dialog" id="hhForm" novalidate>
+    <div class="modal-header"><h3 id="hhDlgH">New Household Member</h3></div>
+    <div class="modal-body">
+      <div class="dlg-row">
+        <div class="field"><label for="hhLast">Last Name <span class="req">*</span></label><input id="hhLast" type="text" autocomplete="off"></div>
+        <div class="field"><label for="hhFirst">First Name <span class="req">*</span></label><input id="hhFirst" type="text" autocomplete="off"></div>
+      </div>
+      <div class="dlg-row">
+        <div class="field"><label for="hhDob">Birth Date</label><input id="hhDob" type="text" placeholder="MM/DD/YYYY" autocomplete="off"></div>
+        <div class="field"><label for="hhAge">Age <span class="req">*</span></label><input id="hhAge" type="text" inputmode="numeric" maxlength="3" autocomplete="off"></div>
+      </div>
+      <label class="inline"><input type="checkbox" id="hhProtected"> Needs Protected</label>
+      <p class="alert danger" id="hhErr" hidden>Last Name, First Name and Age are required.</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-default" type="submit" id="hhOk"><span class="ic ok" aria-hidden="true">✔</span>OK</button>
+      <button class="btn btn-default" type="button" id="hhCancel"><span class="ic no" aria-hidden="true">✖</span>Cancel</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status"></div>
+<script type="module" src="/src/form/form.js"></script>
+</body>
+</html>

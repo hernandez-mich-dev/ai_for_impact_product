@@ -45,4 +45,18 @@ export const MESSAGES = {
   photoClean:      () => ({ kind:"ok", src:["A","S5"], text:"Already under the size limit. No location data was found; other photo details were removed." }),
   photoTooBig:     () => ({ kind:"info", src:["A"], text:"Still over the size limit at the smallest size that keeps text readable. Location data was removed." })
 };
-export const KIND_LABEL = { gap:"Possible gap", question:"Question", info:"Good to know", ok:"Looks complete" };
+/* ================================================================
+   Fixed summary sentences for the top of the report. "Nothing stood
+   out" is only ever said about incidents the checker actually read.
+   ================================================================ */
+const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+export const SUMMARY = {
+  notEnglish:  () => "The checker reads English only and could not read this draft, so nothing in it was checked.",
+  noIncident:  () => "The checker did not find an incident it could read in this draft, so nothing in it was checked. It reads by pattern and can miss an incident that is there.",
+  allClear:    (n) => `The checker read ${plural(n, "incident")}. Nothing from the court’s published denial reasons stood out in ${n === 1 ? "it" : "them"}.`,
+  flagged:     (n, gaps, qs) => `The checker read ${plural(n, "incident")}. ${[gaps ? plural(gaps, "possible gap") : "", qs ? plural(qs, "question") : ""].filter(Boolean).join(" and ")} to look at.`,
+  alsoFlagged: (gaps, qs) => ` Outside the incidents, there ${gaps + qs === 1 ? "is" : "are"} ${[gaps ? plural(gaps, "possible gap") : "", qs ? plural(qs, "question") : ""].filter(Boolean).join(" and ")} to look at.`,
+  unread:      (k) => ` ${k === 1 ? "One part" : `${k} parts`} of the draft ${k === 1 ? "was" : "were"} not read as ${k === 1 ? "an incident" : "incidents"} and ${k === 1 ? "was" : "were"} not checked. See Background below.`,
+  backgroundNote: () => "The checker did not read these parts as something the respondent did, so it did not check them. It reads by pattern and can miss an incident that is there."
+};
+export const KIND_LABEL ={ gap:"Possible gap", question:"Question", info:"Good to know", ok:"Looks complete" };

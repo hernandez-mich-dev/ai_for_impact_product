@@ -1,11 +1,15 @@
-import { MESSAGES, SOURCES } from "./content.js";
+import { MESSAGES, SUMMARY, SOURCES } from "./content.js";
 import { esc } from "./util.js";
 
 /* ================================================================
    Reviewer panel: rules, sources, and the "should" test (Section 7)
    ================================================================ */
 export function buildReviewPanel(){
-  const samples = Object.entries(MESSAGES).map(([k, fn]) => [k, fn(1, "example")]);
+  // The advice test covers every fixed sentence a filer can see: the per-check messages and the summary sentences.
+  const samples = [
+    ...Object.entries(MESSAGES).map(([k, fn]) => [k, fn(1, "example")]),
+    ...Object.entries(SUMMARY).map(([k, fn]) => [`summary.${k}`, { text: fn(1, 1, 1) }])
+  ];
   const banned = /\b(you should|you need to|we recommend|i recommend|you ought to)\b/i;
   const fails = samples.filter(([, m]) => banned.test(m.text));
   const rules = [

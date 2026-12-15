@@ -8,9 +8,13 @@ import { revokeAllPhotoUrls } from "./photos.js";
 import { clearSaved } from "./save.js";
 
 let exited = false;
+const before = [];
+/* A page can register something to do first, such as emptying a clipboard it filled. */
+export const beforeSafeExit = (fn) => { before.push(fn); };
 
 function exitNow(){
   exited = true;
+  for (const fn of before){ try { fn(); } catch {} }
   clearSaved();
   try { revokeAllPhotoUrls(); } catch {}
   document.body.innerHTML = "";

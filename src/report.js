@@ -1,8 +1,8 @@
 /* ================================================================
    Rendering the report (step 4)
    ================================================================ */
-import { SOURCES, KIND_LABEL } from "./content.js";
-import { issues } from "./rules.js";
+import { SOURCES, KIND_LABEL, SUMMARY } from "./content.js";
+import { issues, summarize } from "./rules.js";
 import { esc, toast } from "./util.js";
 
 let newKeys = new Set(); // flags that were not there at the previous check
@@ -64,7 +64,7 @@ function changesHtml(prev, now){
   }
   const still = now.length - added.length;
   newKeys = new Set(added.map(m => m.key));
-  if (!gone.length && !added.length) return `<div class="changes"><p><strong>Since your last check:</strong> the same possible gaps and questions as before.</p></div>`;
+  if (!gone.length && !added.length) return `<div class="changes"><p><strong>Since your last check:</strong> ${now.length ? "the same possible gaps and questions as before" : "still no possible gaps or questions"}.</p></div>`;
   const parts = [`${gone.length} no longer flagged`, `${still} still open`, `${added.length} new`];
   return `<div class="changes"><p><strong>Since your last check:</strong> ${parts.join(", ")}.</p>
     ${gone.length ? `<ul class="flags">${gone.map(m => `<li class="flag ok">${kindHtml("ok", "No longer flagged")}<p>${esc(m.text)}</p></li>`).join("")}</ul>` : ""}</div>`;
@@ -116,27 +116,29 @@ let lastResult = null;
 export const hasReport = () => !!lastResult;
 
 export function renderReport(form, r){
-  const all = [...r.petition, ...r.respondent, ...r.perIncident.flatMap(x => x.flags)];
-  const gaps = all.filter(m => m.kind === "gap").length;
-  const qs = all.filter(m => m.kind === "question").length;
-  const n = r.incidents.length;
-  let summary = `The checker found ${n} incident${n === 1 ? "" : "s"}. `;
-  if (!gaps && !qs) summary += "Nothing from the court’s published denial reasons stood out.";
-  else summary += [gaps ? `${gaps} possible gap${gaps === 1 ? "" : "s"}` : "", qs ? `${qs} question${qs === 1 ? "" : "s"}` : ""].filter(Boolean).join(" and ") + " to look at.";
+  const { state, text: summary } = summarize(r);
+  // A draft the checker could not read gets the summary and the form checks only.
+  // The incident and background sections would talk about a draft that was never read.
+  const unreadable = state === "notEnglish";
 
   const now = issues(r);
   newKeys = new Set();
-  const changes = lastResult ? changesHtml(lastResult.issueMap, now) : "";
+  // Compare only readable drafts. An unreadable one would make every earlier
+  // flag look fixed, so it is skipped and the earlier check stays the baseline.
+  const base = lastResult ? lastResult.issueMap : null;
+  const changes = base && !unreadable ? changesHtml(base, now) : "";
 
   let html = `<p class="summary">${esc(summary)}</p>${changes}${LEGEND}`;
   if (r.petition.length) html += `<h3 class="group-h">About the petition</h3><ul class="flags">${r.petition.map(flagHtml).join("")}</ul>`;
   if (r.respondent.length) html += `<h3 class="group-h">About the respondent</h3><ul class="flags">${r.respondent.map(flagHtml).join("")}</ul>`;
-  html += `<h3 class="group-h">Incident by incident</h3>`;
-  html += r.perIncident.length
-    ? `<p class="bg-note">Highlighted words are what the checker reacted to.</p>` + r.perIncident.map((x, i) => incidentHtml(x.inc, x.flags, i + 1)).join("")
-    : `<p class="bg-note">The checker didn’t find an incident in the draft: a description of something the respondent did. Add the part of the draft that describes what happened, then check again.</p>`;
-  if (r.background.length){
-    html += `<h3 class="group-h">Background</h3><p class="bg-note">These parts don’t describe something the respondent did, so they aren’t counted as incidents.</p>`;
+  if (!unreadable){
+    html += `<h3 class="group-h">Incident by incident</h3>`;
+    html += r.perIncident.length
+      ? `<p class="bg-note">Highlighted words are what the checker reacted to.</p>` + r.perIncident.map((x, i) => incidentHtml(x.inc, x.flags, i + 1)).join("")
+      : `<p class="bg-note">The checker didn’t find an incident in the draft: a description of something the respondent did. Add the part of the draft that describes what happened, then check again.</p>`;
+  }
+  if (r.background.length && !unreadable){
+    html += `<h3 class="group-h">Background</h3><p class="bg-note">${esc(SUMMARY.backgroundNote())}</p>`;
     html += r.background.map(b => `<blockquote class="bg-note bg-quote">${esc(b.text)}</blockquote>`).join("");
   }
   html += `<div class="report-foot"><p>The checker reads dates and places by pattern, so it can miss things that are there or react to things that aren’t. It doesn’t judge whether a petition will be granted.</p>
@@ -144,7 +146,7 @@ export function renderReport(form, r){
   const host = document.getElementById("report");
   host.innerHTML = html;
   document.getElementById("reportEmpty").hidden = true;
-  lastResult = { form, r, summary, issueMap: new Map(now.map(m => [m.key, m])) };
+  lastResult = { form, r, summary, issueMap: unreadable ? base : new Map(now.map(m => [m.key, m])) };
   document.getElementById("copyBtn").addEventListener("click", copyReport);
   host.querySelectorAll("[data-show]").forEach(b => b.addEventListener("click", () => showInDraft(+b.dataset.show)));
 }

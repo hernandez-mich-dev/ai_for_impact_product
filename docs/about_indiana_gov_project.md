@@ -178,9 +178,9 @@ Expected demo results, with domestic violence and stalking chosen, relationship 
 
 `src/testset/cases.js` holds 30 fictional petitions with 38 planted problems (labeled by what a careful reviewer would flag under the court's denial reasons) plus 8 complete petitions as controls. `npm run eval` prints each case; the reviewer panel runs the same set live when opened.
 
-- Caught 36 of 38 planted problems (95%); the proposal's target is 90%.
-- 7 of 43 flags were not planted problems (16%).
-- 5 of 8 complete petitions came back with no flags.
+- Caught 37 of 38 planted problems (97%); the proposal's target is 90%.
+- 8 of 45 flags were not planted problems (18%).
+- 4 of 8 complete petitions came back with no flags.
 - A draft where no incident is found counts as a missing-acts flag, because the report tells the person the draft doesn't describe anything the respondent did.
 - These numbers are optimistic: the same set was used to fix two pattern gaps on November 13, 2026 ("texting"/"calling" as mediums, places after "on"/"of"). Before those fixes: 34 of 38 caught, 10 of 44 flags not planted. A fresh set written by someone who hasn't seen the rules gives a fairer score.
 - Known misses: two dated events in one sentence; "my phone" read as a medium so a missing place goes unflagged. Known false flags: "Christmas Eve" treated as approximate; "called me 15 times" in one night read as repeated events; a general word next to a described act ("harassing me and pushed me") still asks a question; places without a preposition ("leave his apartment"); "was outside her school" not recognized as an act.
@@ -306,7 +306,7 @@ The page's outcome-language test checks every generated label for "grant," "deny
 ## Success measures and assumptions (from the proposal)
 
 **How the team will know it works:**
-- Detection: on a test set of at least 30 fictional petitions seeded with documented denial reasons, the checker flags at least 90% of the seeded problems. Current result: 36 of 38 (95%) on the team's own set; see "Accuracy (test set)" above for caveats.
+- Detection: on a test set of at least 30 fictional petitions seeded with documented denial reasons, the checker flags at least 90% of the seeded problems. Current result: 37 of 38 (97%) on the team's own set; see "Accuracy (test set)" above for caveats.
 - Precision: complete petitions produce few or no false flags; the false-flag rate is reported alongside detection.
 - Boundary: zero messages fail the "should" test in team and faculty review.
 - Usability: in think-aloud tests, testers can explain what each flag means and what fact is missing without help.
@@ -470,7 +470,7 @@ Requires Node.js 20.19+ or 22.12+.
 
 **What is Team 10's one feature for the class?** Check my draft: the incident-by-incident check against the court's published denial reasons, with the fix-and-recheck loop. It complements Team 9's prototype ("Let's Get Ready for Court"), whose "Check my form" looks for blank fields such as the case number, signature and certificate of service; Check my draft looks at whether the narrative itself has what a judge needs.
 
-**How accurate is the checker?** On the team's own 38-problem fictional test set it catches 95%, and 16% of its flags are not real problems. Those numbers are optimistic because the set was also used for tuning. See "Accuracy (test set)".
+**How accurate is the checker?** On the team's own 38-problem fictional test set it catches 97%, and 18% of its flags are not real problems. Those numbers are optimistic because the set was also used for tuning. See "Accuracy (test set)".
 
 **How is it being tested with people?** See `docs/testing-plan.md`: stand-in testers work from a fictional scenario sheet for Dana Morales, fix the "Vague draft" in their own words, and answer non-leading debrief questions. Nobody types anything real.
 
