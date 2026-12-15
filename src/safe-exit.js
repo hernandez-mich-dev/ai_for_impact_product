@@ -1,15 +1,17 @@
 /* ================================================================
-   Safe exit: wipe the page first, then leave for a neutral site.
-   The neutral site is added as a new history entry, so pressing Back
-   returns to this app, empty: nothing is stored, and a page restored
-   from the browser's back/forward cache is reloaded instead of shown.
+   Exit: wipe the page and any saved progress first, then leave for a
+   neutral site. The neutral site is added as a new history entry, so
+   pressing Back returns to this app, empty: a page restored from the
+   browser's back/forward cache is reloaded instead of shown.
    ================================================================ */
 import { revokeAllPhotoUrls } from "./photos.js";
+import { clearSaved } from "./save.js";
 
 let exited = false;
 
-function safeExit(){
+function exitNow(){
   exited = true;
+  clearSaved();
   try { revokeAllPhotoUrls(); } catch {}
   document.body.innerHTML = "";
   document.title = "Weather";
@@ -19,12 +21,13 @@ function safeExit(){
 }
 
 export function initSafeExit(){
-  document.getElementById("exitBtn").addEventListener("click", safeExit);
+  document.querySelectorAll("#exitBtn, [data-exit]").forEach(b => b.addEventListener("click", exitNow));
   let lastEsc = 0;
   document.addEventListener("keydown", e => {
     if (e.key !== "Escape") return;
-    const now = Date.now(); if (now - lastEsc < 900) safeExit(); lastEsc = now;
+    // Esc that closes an open pop-up doesn't count toward Exit.
+    if (document.querySelector("dialog[open]")){ lastEsc = 0; return; }
+    const now = Date.now(); if (now - lastEsc < 900) exitNow(); lastEsc = now;
   });
-  // Back after a safe exit: never show the wiped page from cache, load a fresh one.
   window.addEventListener("pageshow", e => { if (e.persisted && exited) location.reload(); });
 }

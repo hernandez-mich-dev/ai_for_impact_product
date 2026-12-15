@@ -13,7 +13,9 @@ The repo holds two prototypes that share the same incident extractor:
 | Petition check | Petitioners, before they file | http://localhost:5173/ |
 | Petition triage | Clerks and judges reviewing filed petitions | http://localhost:5173/court/ |
 
-Switch between the two with the **Petitioner | Court** toggle at the top right of either page. Live: https://petition-checker.vercel.app/court/
+Switch between the two with the **For petitioners | For court staff** tabs at the top of either page. Live: https://petition-checker.vercel.app/court/
+
+**Look and feel.** Headings use EB Garamond, the serif of court documents and legal print; body text and controls use Lato, which stays clear at small sizes on phones. Both come from the team's shortlist of professional fonts. Deep navy is the brand color, red is reserved for Exit and urgent items, and the four kinds of result (possible gap, question, good to know, looks complete) differ by icon and label as well as color.
 
 > Prototype for course review. It gives legal information, not legal advice, and does not file anything. All example petitions are fictional.
 
@@ -91,7 +93,9 @@ Rules decide; nothing generates the text the user sees.
 
 Sources: **S1** Indiana Instructions for Petition for Order of Protection (OJA-PO-0102), **S2** client session with Indiana OJA staff and Allen County magistrates (Oct 9, 2026), **S5** Indiana E-filing User Guide, **A** team assumption still to be tested. Full list in the PDF and in the app's "How this checker works" panel.
 
-The "Have these nearby" box above step 1 lists what the checker looks for (dates, places, acts, who saw it, the respondent's date of birth), so people can gather it before they start.
+**Welcome guide.** The first time someone lands on the main page in a browser tab, a welcome pop-up explains the tool, the five steps, privacy, Exit and the crisis lines. It has its own red Exit button, since a pop-up covers the header's. The "i" button ("How to use") in the header reopens it any time. Whether it was already seen is kept in `sessionStorage`, which the browser clears when the tab closes.
+
+**Layout.** The landing page says what the tool is, lists what to have ready ("What you'll need", for the checker and for the petition itself), and starts the tool. The tool is five steps with clickable step tabs and Back / Next buttons, so nothing is one long scroll: 1 Filing basis, 2 Respondent, 3 Your draft, 4 Results, 5 Photos (optional). Each step is its own URL (`#step-1` to `#step-5`), so the browser's Back button moves between steps. "How the checker works" opens as a pop-up that closes with its X button, Esc, or a click outside it.
 
 ### Accuracy
 
@@ -107,9 +111,10 @@ These numbers are optimistic: the same set was used to fix two pattern gaps ("te
 
 ### Guardrails
 
-- **Legal information, not legal advice.** No message says what to claim, which basis to use, or whether the petition will be granted. The reviewer panel at the bottom of the page runs the "should" test from the client session on every message and shows pass or fail.
-- **The draft never leaves the browser.** No backend, no cookies, no local storage, no analytics. Closing the tab erases everything.
-- **Safe exit.** The button in the top bar (or pressing Esc twice) clears the page and navigates to a Google weather search. Pressing Back returns to a fresh, empty copy of the app; nothing from before is restored. Trade-off: someone pressing Back on the device would see the app's front page, though the visit also shows in the browser's history list either way.
+- **Legal information, not legal advice.** No message says what to claim, which basis to use, or whether the petition will be granted. The "How the checker works" pop-up runs the "should" test from the client session on every message and shows pass or fail.
+- **The draft never leaves the browser.** No backend, no cookies, no analytics. Closing the tab erases everything unless saving is on.
+- **Saving is opt-in.** Testers asked for a way to save progress while gathering facts. A "Save my progress on this device" switch, off by default, keeps the answers and draft in this browser's local storage (`src/save.js`). Its label warns that anyone using the device could see it. Turning it off, "Delete saved progress", and Exit all remove it. Photos are never saved.
+- **Exit.** The red Exit button in the header (or Esc twice) deletes saved progress, clears the page and opens a Google weather search, with no confirmation step so it stays fast in an emergency. The landing page explains this once. Pressing Back returns to a fresh, empty copy of the app; nothing from before is restored. Trade-off: someone pressing Back on the device would see the app's front page, though the visit also shows in the browser's history list either way. An Esc that closes a pop-up doesn't count toward Exit.
 - **Location data is stripped from photos**, since the petition and attachments are sent to the respondent.
 
 ## Court side: Petition triage (`/court/`)
@@ -124,7 +129,9 @@ A review queue for clerks and judges. Each filed petition gets:
 - **A complexity level** (Low, Medium or High) from length, number of incidents, filing bases, secondhand accounts, children mentioned and possible gaps, plus an estimated reading time.
 - **Possible gaps:** the same published denial reasons the petitioner tool checks.
 
-The suggested order is priority, then ex parte requests (the court can act on these immediately under Ind. Code 34-26-5-9), then simpler petitions first, then oldest. Reviewers can sort by oldest or most complex, move petitions up and down, and mark them reviewed. Every label shows the exact phrase that set it and links its source. The page also runs an outcome-language test: no label may suggest granting or denying.
+The suggested order is priority, then ex parte requests (the court can act on these immediately under Ind. Code 34-26-5-9), then simpler petitions first, then oldest. Reviewers can filter by priority, sort by oldest or most complex, move petitions up and down, and mark them reviewed. Each card shows at most four tags and only the most recent incident; the reasons, all incidents and the full text fold open on request.
+
+"For court staff" first opens a short entry screen: in a real deployment this view would sit behind the court's own staff sign-in, which the prototype doesn't have. "Continue to the review queue" opens the queue (`court/#queue`). Every label shows the exact phrase that set it and links its source. The page also runs an outcome-language test: no label may suggest granting or denying.
 
 Guardrails follow the TRI/NCSC court AI principles: AI should never be the final arbiter of a court decision, and risk prediction is a high-risk use that needs a human making the decision. Priority is about reading order only, not a risk assessment, and a petition with no indicators is not a safe petition.
 
@@ -133,22 +140,24 @@ Sources: [Lethality Screen for First Responders](https://www.tdcaa.com/wp-conten
 ## Project structure
 
 ```
-index.html            Petitioner tool markup (all steps, report area, reviewer panel)
-court/index.html      Court triage page markup
+index.html            Petitioner landing page, the five steps, footer, "How the checker works" pop-up
+court/index.html      Court entry screen, review queue, footer, "How triage works" pop-up
 src/
   court/
     court.js          Queue state, cards, sorting, reorder and reviewed actions
     triage.js         Summary, priority and complexity rules (no DOM)
     samples.js        Fictional filed petitions
     court.css         Court page styles (builds on styles.css)
-  main.js             Entry point: form wiring and example buttons
   content.js          Sources and every fixed message the user can see
   extract.js          Incident extraction (pattern matching, no DOM)
   rules.js            Rule checks: evaluate(form) returns the flags (no DOM)
-  report.js           Renders the report and "Copy this report"
+  main.js             Steps and routing, form wiring, opt-in saving
+  report.js           Renders the results step, "Show in my draft", "Copy this report"
   photos.js           Photo resize, metadata stripping, download and .zip
-  safe-exit.js        Safe exit button and Esc-twice shortcut
-  review-panel.js     "How this checker works" panel, advice test, live accuracy
+  safe-exit.js        Exit button and Esc-twice shortcut
+  save.js             Opt-in "save my progress on this device"
+  dialog.js           Pop-ups: open, close with X, Esc or a click outside
+  review-panel.js     "How the checker works" pop-up, advice test, live accuracy
   examples.js         Fictional demo petitions
   util.js             HTML escaping and toast
   styles.css          All styles, light and dark theme
@@ -161,7 +170,7 @@ docs/                 Journey map PDF, testing plan, project context for agents
 
 ### Working on it
 
-- **Changing what users read:** edit `src/content.js`. Keep messages as requirements or questions. Anything phrased like "you should" fails the advice test in the reviewer panel.
+- **Changing what users read:** edit `src/content.js`. Keep messages as requirements or questions. Anything phrased like "you should" fails the advice test in the "How the checker works" pop-up.
 - **Adding a check:** add a message in `content.js`, trigger it in `rules.js`, and list it in the `rules` table in `review-panel.js`.
 - **Changing triage rules:** danger indicators are the `INDICATORS` list in `src/court/triage.js`; priority, complexity and the suggested order are in `triage()` and `suggestedCompare()` in the same file.
 - **Improving extraction:** `extractIncidents()` in `src/extract.js` is the swap point. A language-model extractor can replace it later as long as it returns the same incident shape; the rules don't need to change. Run `npm run eval` before and after any change to see what it catches and what it gets wrong.

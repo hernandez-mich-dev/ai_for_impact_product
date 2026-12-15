@@ -1,12 +1,23 @@
 /* ================================================================
-   Rendering the report
+   Rendering the report (step 4)
    ================================================================ */
 import { SOURCES, KIND_LABEL } from "./content.js";
 import { issues } from "./rules.js";
 import { esc, toast } from "./util.js";
 
-const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 let newKeys = new Set(); // flags that were not there at the previous check
+let goToStep = async () => {};
+export function setStepNavigator(fn){ goToStep = fn; }
+
+/* One mark per kind of flag, so kinds differ by shape and label as well as
+   color: a warning triangle for a possible gap, a question mark for a
+   question, an "i" for good to know, a check for looks complete. */
+const ICON = {
+  gap: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.5 20h19L12 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 10v4.5M12 17.2v.3" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>`,
+  question: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.3 9.4a2.8 2.8 0 1 1 3.9 2.6c-.8.4-1.2 1-1.2 1.8v.4M12 17.3v.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`,
+  info: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6M12 7.3v.2" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>`,
+  ok: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m7.5 12.3 3 3 6-6.3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+};
 
 export function highlight(text, phrases){
   let out = esc(text);
@@ -25,10 +36,15 @@ function srcHtml(codes){
     return s.url ? `<a href="${s.url}" target="_blank" rel="noopener" title="${esc(s.title)}">${esc(s.short)}</a>` : `<span title="${esc(s.title)}">${esc(s.short)}</span>`;
   }).join(", ");
 }
+const kindHtml = (kind, label = KIND_LABEL[kind]) => `<span class="kind">${ICON[kind]}${label}</span>`;
 function flagHtml(m){
   const tag = newKeys.has(m.key) ? `<span class="new-tag">New since last check</span>` : "";
-  return `<li class="flag ${m.kind}"><span class="kind">${KIND_LABEL[m.kind]}</span>${tag}<p>${esc(m.text)}</p><div class="src">Source: ${srcHtml(m.src)}</div></li>`;
+  return `<li class="flag ${m.kind}">${kindHtml(m.kind)}${tag}<p>${esc(m.text)}</p><div class="src">Source: ${srcHtml(m.src)}</div></li>`;
 }
+const LEGEND = `<ul class="legend" aria-label="What the labels mean">
+  ${["gap", "question", "info", "ok"].map(k => `<li class="k-${k}">${ICON[k]}${KIND_LABEL[k]}</li>`).join("")}
+</ul>
+<p class="legal-note">Each item comes from the court’s published instructions. This is legal information, not legal advice: what you write stays your decision.</p>`;
 
 /* Compare this check with the previous one. Editing can merge or split
    incidents and renumber them, so flags are matched by type and count:
@@ -51,7 +67,7 @@ function changesHtml(prev, now){
   if (!gone.length && !added.length) return `<div class="changes"><p><strong>Since your last check:</strong> the same possible gaps and questions as before.</p></div>`;
   const parts = [`${gone.length} no longer flagged`, `${still} still open`, `${added.length} new`];
   return `<div class="changes"><p><strong>Since your last check:</strong> ${parts.join(", ")}.</p>
-    ${gone.length ? `<ul class="flags">${gone.map(m => `<li class="flag ok"><span class="kind">No longer flagged</span><p>${esc(m.text)}</p></li>`).join("")}</ul>` : ""}</div>`;
+    ${gone.length ? `<ul class="flags">${gone.map(m => `<li class="flag ok">${kindHtml("ok", "No longer flagged")}<p>${esc(m.text)}</p></li>`).join("")}</ul>` : ""}</div>`;
 }
 
 /* Find a sentence from the extractor in the draft. Extraction collapses line
@@ -63,17 +79,18 @@ function findSentence(draft, sentence, from){
   const m = re.exec(draft);
   return m ? { start: m.index, end: m.index + m[0].length } : null;
 }
-function showInDraft(n){
+async function showInDraft(n){
   const inc = lastResult && lastResult.r.incidents[n - 1];
   const el = document.getElementById("draft");
   const first = inc && findSentence(el.value, inc.sentences[0], 0);
   const last = first && findSentence(el.value, inc.sentences[inc.sentences.length - 1], first.start);
   if (!first || !last){ toast("That part of the draft has changed. Check the draft again to update the report."); return; }
-  el.scrollIntoView({ block: "center", behavior: reducedMotion() ? "auto" : "smooth" });
+  await goToStep(3);
   el.focus({ preventScroll: true });
   el.setSelectionRange(first.start, last.end);
   // Re-focusing makes the browser scroll the text box to the selection.
   el.blur(); el.focus({ preventScroll: true });
+  el.scrollIntoView({ block: "center" });
 }
 
 function factCell(label, state, value){
@@ -96,6 +113,8 @@ function incidentHtml(inc, flags, n){
 }
 
 let lastResult = null;
+export const hasReport = () => !!lastResult;
+
 export function renderReport(form, r){
   const all = [...r.petition, ...r.respondent, ...r.perIncident.flatMap(x => x.flags)];
   const gaps = all.filter(m => m.kind === "gap").length;
@@ -109,43 +128,30 @@ export function renderReport(form, r){
   newKeys = new Set();
   const changes = lastResult ? changesHtml(lastResult.issueMap, now) : "";
 
-  let html = `<section class="report" tabindex="-1" id="reportCard"><h2>What the checker found</h2><p class="summary">${esc(summary)}</p>${changes}`;
+  let html = `<p class="summary">${esc(summary)}</p>${changes}${LEGEND}`;
   if (r.petition.length) html += `<h3 class="group-h">About the petition</h3><ul class="flags">${r.petition.map(flagHtml).join("")}</ul>`;
   if (r.respondent.length) html += `<h3 class="group-h">About the respondent</h3><ul class="flags">${r.respondent.map(flagHtml).join("")}</ul>`;
-  if (r.perIncident.length){
-    html += `<h3 class="group-h">Incident by incident</h3><p class="bg-note">Highlighted words are what the checker reacted to.</p>`;
-    html += r.perIncident.map((x, i) => incidentHtml(x.inc, x.flags, i + 1)).join("");
-  } else {
-    html += `<h3 class="group-h">Incident by incident</h3><p class="bg-note">The checker didn’t find an incident in the draft: a description of something the respondent did. Paste the part of the draft that describes what happened, then check again.</p>`;
-  }
+  html += `<h3 class="group-h">Incident by incident</h3>`;
+  html += r.perIncident.length
+    ? `<p class="bg-note">Highlighted words are what the checker reacted to.</p>` + r.perIncident.map((x, i) => incidentHtml(x.inc, x.flags, i + 1)).join("")
+    : `<p class="bg-note">The checker didn’t find an incident in the draft: a description of something the respondent did. Add the part of the draft that describes what happened, then check again.</p>`;
   if (r.background.length){
     html += `<h3 class="group-h">Background</h3><p class="bg-note">These parts don’t describe something the respondent did, so they aren’t counted as incidents.</p>`;
-    html += r.background.map(b => `<blockquote class="bg-note" style="margin:.5rem 0;padding-left:.85rem;border-left:3px solid var(--line)">${esc(b.text)}</blockquote>`).join("");
+    html += r.background.map(b => `<blockquote class="bg-note bg-quote">${esc(b.text)}</blockquote>`).join("");
   }
-  html += `<div class="report-foot">Edit your draft above and check again as often as you like.
-    The checker reads dates and places by pattern, so it can miss things that are there or react to things that aren’t. It doesn’t judge whether a petition will be granted.
-    <div class="row"><button class="btn ghost" type="button" id="copyBtn">Copy this report</button><button class="btn ghost" type="button" id="rerunBtn">Back to my draft</button></div></div></section>`;
+  html += `<div class="report-foot"><p>The checker reads dates and places by pattern, so it can miss things that are there or react to things that aren’t. It doesn’t judge whether a petition will be granted.</p>
+    <button class="btn ghost" type="button" id="copyBtn">Copy this report</button></div>`;
   const host = document.getElementById("report");
   host.innerHTML = html;
+  document.getElementById("reportEmpty").hidden = true;
   lastResult = { form, r, summary, issueMap: new Map(now.map(m => [m.key, m])) };
   document.getElementById("copyBtn").addEventListener("click", copyReport);
-  document.getElementById("rerunBtn").addEventListener("click", () => {
-    const el = document.getElementById("draft");
-    el.scrollIntoView({ block: "center", behavior: reducedMotion() ? "auto" : "smooth" });
-    el.focus({ preventScroll: true });
-  });
   host.querySelectorAll("[data-show]").forEach(b => b.addEventListener("click", () => showInDraft(+b.dataset.show)));
-  const card = document.getElementById("reportCard");
-  card.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "start" });
-  card.focus({ preventScroll: true });
-}
-
-export function renderNothingToCheck(){
-  document.getElementById("report").innerHTML = `<section class="report" tabindex="-1" id="reportCard"><h2>Nothing to check yet</h2><p class="summary">Paste the part of your draft that describes what happened into step 3, then choose Check my draft.</p></section>`;
 }
 
 export function clearReport(){
   document.getElementById("report").innerHTML = "";
+  document.getElementById("reportEmpty").hidden = false;
   lastResult = null;
 }
 

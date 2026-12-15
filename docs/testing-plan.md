@@ -16,7 +16,7 @@ The tester pastes or writes the "what happened" part of a petition and chooses *
 
 What we want to learn: can a tester understand each flag and fix the draft in their own words, without the tool telling them what to say?
 
-The parts of the page that support this loop are in scope: "Have these nearby", "Show in my draft", and "Since your last check". Photo preparation and the court triage page are out of scope for this test.
+The parts of the site that support this loop are in scope: the landing page's "What you'll need", steps 1 to 4, "Show in my draft", and "Since your last check". Step 5 (photos), saving, and the court triage page are out of scope for this test.
 
 ## 3. What to have before testing
 
@@ -25,7 +25,7 @@ The parts of the page that support this loop are in scope: "Have these nearby", 
 - The scenario sheet (section 6), printed or open on a second screen.
 - About 15 minutes.
 
-**For real use** (what the page's "Have these nearby" box asks for)
+**For real use** (what the landing page's "What you'll need" section lists)
 - The date of each incident, as exact as possible
 - Where each one happened, or how: in person, by text, by phone, or online
 - What the person said or did
@@ -43,16 +43,16 @@ The petition itself also asks for the respondent's name and address. The checker
 3. Read this to the tester: "We're testing the tool, not you. Please think out loud as you go. I can't answer questions during the task, but you can stop at any time. Use only the facts on the sheet; don't type anything about your own life."
 
 ### Tester steps
-1. Open https://petition-checker.vercel.app. If you ever need to leave quickly, choose **Safe exit** at the top right or press Esc twice. Pressing Back afterwards brings you to an empty copy of the page.
-2. Read the top of the page and the **Have these nearby** box.
+1. Open https://petition-checker.vercel.app. If you ever need to leave quickly, choose the red **Exit** button at the top right or press Esc twice. Pressing Back afterwards brings you to an empty copy of the page.
+2. Read the landing page, including **What you’ll need**, then choose **Start checking my draft**.
 3. **Step 1, "What are you filing under?"** Choose the basis given on the scenario sheet. For Dana: Domestic or family violence, and Stalking.
-4. Domestic violence opens **"How do you know the respondent?"** Choose the relationship from the sheet. For Dana: Dating now, or dated in the past.
-5. **Step 2.** Answer the two date of birth and Social Security number questions from the sheet. For Dana: No and No.
-6. **Step 3.** Choose **Vague draft** near the top of the page. It puts Dana's first draft into the text box and changes nothing else.
-7. Choose **Check my draft** and read the report.
-8. For one incident with a flag, choose **Show in my draft**. Rewrite that part in your own words, using only facts from the scenario sheet.
-9. Choose **Check my draft** again. Read **Since your last check**.
-10. Keep fixing and checking until you're satisfied or 10 minutes have passed.
+4. Domestic violence opens **"How do you know the respondent?"** Choose the relationship from the sheet. For Dana: Dating now, or dated in the past. Then choose **Next**.
+5. **Step 2.** Answer the date of birth and Social Security number questions from the sheet. For Dana: No and No. Then choose **Next**.
+6. **Step 3.** Choose **Vague draft** above the text box. It puts Dana's first draft into the box and changes nothing else.
+7. Choose **Check my draft**. The results open in step 4.
+8. For one incident with a flag, choose **Show in my draft**. It takes you back to step 3 with that incident selected. Rewrite it in your own words, using only facts from the scenario sheet.
+9. Choose **Check my draft** again. Read **Since your last check** at the top of the results.
+10. Keep fixing and checking until you're satisfied or 10 minutes have passed. The step tabs at the top let you jump between steps.
 11. Answer the debrief questions.
 
 If there's time, a second task: clear the box and write Dana's petition from scratch using the facts, then check it.
@@ -79,7 +79,7 @@ These come from the success measures in our proposal.
 | Disputed flags | Answer to debrief question 3, with the exact flag text | Each one goes on the false-flag list |
 | Stuck points | Facilitator notes where the tester paused, scrolled back and forth, or asked a question | Recorded per tester |
 
-**What we already know before testing.** The reviewer panel at the bottom of the page and `npm run eval` score the checker on 30 fictional petitions with 38 planted problems, plus 8 complete petitions. It catches 36 of 38 (95%); 7 of its 43 flags are not real problems (16%); 5 of 8 complete petitions come back with no flags. The same set was used to fix two pattern gaps, so a fresh set written by a teammate who hasn't seen the rules would give a fairer number.
+**What we already know before testing.** The "How the checker works" pop-up and `npm run eval` score the checker on 30 fictional petitions with 38 planted problems, plus 8 complete petitions. It catches 36 of 38 (95%); 7 of its 43 flags are not real problems (16%); 5 of 8 complete petitions come back with no flags. The same set was used to fix two pattern gaps, so a fresh set written by a teammate who hasn't seen the rules would give a fairer number.
 
 ## 6. Scenario sheet (fictional)
 

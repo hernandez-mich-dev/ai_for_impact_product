@@ -135,6 +135,8 @@ export function revokeAllPhotoUrls(){
   photos.forEach(p => p.url && URL.revokeObjectURL(p.url));
 }
 
+export const photoCount = () => photos.filter(p => !p.error).length;
+
 export function initPhotos(){
   const input = document.getElementById("photoInput"), drop = document.getElementById("drop");
   input.addEventListener("change", () => { addFiles([...input.files]); input.value = ""; });

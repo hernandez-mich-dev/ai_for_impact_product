@@ -109,14 +109,29 @@ URL: `/` (https://petition-checker.vercel.app). A self-filer pastes the "what ha
 
 **Focus (decided November 13, 2026):** the course asked each team to pick one feature and go deep, because the class will combine the best feature from each team for Indiana. Team 10's feature is **Check my draft**. Photo preparation and the court triage page stay in the app but are out of scope for user testing. See `docs/testing-plan.md`.
 
+### Redesign (December 4, 2026)
+
+After the class's user testing ("shark tank" feedback), the site was redesigned to look like a professional public-service tool and to stop being one long scroll:
+- **Audience tabs** at the very top: "For petitioners" and "For court staff", with "Student prototype. Not an official court website." beside them.
+- **Header:** the product name in a larger serif, with a red **Exit** button (renamed from "Safe exit"; Esc twice still works).
+- **Fonts:** EB Garamond for headings, Lato for body text and controls, both from a teammate's shortlist of professional fonts. Testers had disliked the previous font (Atkinson Hyperlegible) for a government tool.
+- **Landing page** (`#start`): what the tool is, a Start button, "How the checker works", three facts (free, private, your words), a crisis box, a one-time explanation of Exit, and "What you'll need" for the checker and for the petition itself (respondent's name and address, date of birth or SSN, sworn statements, photos; no filing fee).
+- **Welcome guide:** a pop-up that opens on first landing in a browser tab, with what the tool does, the five steps, privacy and Exit, the crisis lines, and "Good to know" (legal information, can't predict the outcome, student prototype). It replaced an earlier static welcome text the team had drafted. It has its own red Exit, and the "i" (How to use) button in the header reopens it. A tab-only sessionStorage flag stops it reopening in the same tab.
+- **Five steps** with clickable step tabs, done marks and Back / Next buttons, each step its own URL (`#step-1` to `#step-5`).
+- **"How the checker works"** is a pop-up that closes with X, Esc or a click outside.
+- **Opt-in saving:** "Save my progress on this device" (off by default; Exit, turning it off, or "Delete saved progress" removes it). Testers asked twice for saving.
+- **Results:** each kind of flag has its own icon as well as its color and label, plus a legend and a line that this is legal information, not legal advice (a tester asked whether it read as advice).
+- **Footer** with real resource links: Get help now (911, the hotline, find an advocate, Indiana Legal Help), Filing with the court (E-filing Service, e-filing help, petition instructions), About this tool.
+
+Decisions the team made on feedback it did not follow as asked: no "Are you sure?" confirmation on Exit, because it would slow someone leaving in an emergency; no login for the court view, because a real one needs court accounts and a fake one would be misleading. Instead the court view opens with an entry screen saying it would sit behind the court's own sign-in.
+
 ### User flow
 
-0. **Have these nearby:** a box above step 1 lists what the checker looks for: the date of each incident, where or how it happened, what the person said or did, who else saw or heard it, and the respondent's date of birth or Social Security number if known.
-1. **Filing basis:** choose domestic or family violence, stalking, harassment, and/or sex offense (multiple allowed). The tool never suggests one. Choosing domestic violence reveals a relationship question.
-2. **Relationship** (DV only): spouse, dating, sexual relationship, blood or adoption, marriage, legal guardian or custodian, child in common, or none of these.
-3. **Respondent details:** yes or no only. Does the user know the respondent's date of birth? Social Security number? The tool never asks for the details themselves.
-4. **Paste what happened**, then "Check my draft." The report appears below. The user edits and re-checks as often as they like.
-5. **Optional: get photos ready to upload.** Resize and strip location data, then save each photo or all of them as a .zip.
+1. **Filing basis:** choose domestic or family violence, stalking, harassment, and/or sex offense (multiple allowed). The tool never suggests one. Choosing domestic violence reveals a relationship question (spouse, dating, sexual relationship, blood or adoption, marriage, legal guardian or custodian, child in common, or none of these).
+2. **Respondent:** yes or no only. Does the user know the respondent's date of birth? Social Security number? The tool never asks for the details themselves.
+3. **Your draft:** paste what happened (or load a fictional "Vague draft" or "Detailed draft"), then "Check my draft", which opens step 4. An empty draft shows an error instead.
+4. **Results:** the report. "Edit my draft" goes back to step 3; the user re-checks as often as they like.
+5. **Photos (optional):** resize and strip location data, then save each photo or all of them as a .zip. Ends with where to file.
 
 ### The report
 
@@ -185,11 +200,11 @@ Pattern matching in the browser (`src/extract.js`), not a language model. The dr
 ### Guardrails
 
 - **Legal information, not legal advice.** Every message states a requirement or asks a question. None says what to claim, which basis to use, or whether the petition will win. The team applies Janelle O'Malley's test: any message phrased as "you should" is advice and is rewritten or removed (S2). The reviewer panel runs this test live on all 24 messages (banned phrases: "you should," "you need to," "we recommend," "I recommend," "you ought to"). All 24 pass. The two-incident message matches what Judge Cook said his staff can already tell people at the counter (S2).
-- **Privacy:** the draft never leaves the browser. No backend, cookies, local storage or analytics. Closing the tab erases everything.
-- **Safe exit:** a button in the top bar, or pressing Esc twice within about a second, clears the page, changes the tab title to "Weather," and navigates to a Google weather search. Designed for shared or monitored devices. The weather search is added as a new history entry, so pressing Back returns to a fresh, empty copy of the app (a page restored from the browser cache is reloaded, so nothing from before reappears). The team chose this over blocking Back on November 13, 2026: someone pressing Back on the device would see the app's front page, but the visit shows in the browser's history list either way, and in real use the page before the app is often the search for a protection order.
+- **Privacy:** the draft never leaves the browser. No backend, cookies or analytics. Nothing is stored unless the person turns on "Save my progress on this device", which keeps their answers and draft in this browser's local storage until they turn it off, choose "Delete saved progress", or choose Exit. Photos are never saved.
+- **Exit** (called "Safe exit" before December 4, 2026): a red button in the header, or pressing Esc twice within about a second, deletes saved progress, clears the page, changes the tab title to "Weather," and navigates to a Google weather search. Designed for shared or monitored devices. The weather search is added as a new history entry, so pressing Back returns to a fresh, empty copy of the app (a page restored from the browser cache is reloaded, so nothing from before reappears). The team chose this over blocking Back on November 13, 2026: someone pressing Back on the device would see the app's front page, but the visit shows in the browser's history list either way, and in real use the page before the app is often the search for a protection order.
 - **Location stripping is a safety feature**, because the petition is sent to the respondent (S1).
 - The tool never contacts the respondent, the court or anyone else, and never files anything. Petitions are filed through the official Indiana Protection Order E-filing Service (S7).
-- A reviewer panel at the bottom ("How this checker works") lists the checks, sources, the advice test, and how the prototype differs from the proposal.
+- A "How the checker works" pop-up (from the landing page and the footer) explains the checks, privacy, the advice test, live accuracy, how the prototype differs from the proposal, and the sources. An Esc that closes the pop-up doesn't count toward Exit.
 
 ### Out of scope (from the proposal)
 
@@ -344,8 +359,10 @@ src/
   rules.js              evaluate(form) returns the petitioner flags (no DOM)
   report.js             Renders the petitioner report; exports highlight()
   photos.js             Photo resize, metadata stripping, downloads and .zip
-  safe-exit.js          Safe exit button and Esc-twice shortcut
-  review-panel.js       Petitioner reviewer panel, advice test, live accuracy results
+  safe-exit.js          Exit button and Esc-twice shortcut (also deletes saved progress)
+  save.js               Opt-in "save my progress on this device"
+  dialog.js             Pop-ups: open, close with X, Esc or a click outside
+  review-panel.js       "How the checker works" pop-up, advice test, live accuracy results
   examples.js           Fictional demo drafts
   util.js               HTML escaping and toast
   styles.css            Shared styles and light/dark theme tokens
@@ -384,7 +401,7 @@ Requires Node.js 20.19+ or 22.12+.
 - Runtime dependency: JSZip (loaded only when saving a .zip). Dev dependencies: Vite and the Vercel CLI.
 - `npm audit` reports vulnerabilities only inside the Vercel CLI's own dependencies, which run only at deploy time. The shipped site's dependencies have none.
 - Hosted on Vercel project `petition-checker` under Vashistha's Vercel account. Only that account can deploy to the live URL; a teammate running `npm run deploy` from their own account would create a separate project. Deploys are manual, not automatic on push.
-- A **Petitioner | Court** toggle at the top right of both pages switches between the two tools. On the petitioner page it sits next to the Safe exit button. In a real deployment the court tool would not be linked from the petitioner page; the toggle is for the prototype.
+- **For petitioners | For court staff** tabs at the top of both pages switch between the two tools (replacing the earlier Petitioner | Court toggle). "For court staff" opens an entry screen first; `court/#queue` opens the queue. In a real deployment the court tool would not be linked from the petitioner page; the tabs are for the prototype.
 - Both pages end with a footer: "Student prototype by Team 10, AI for Impact, Northeastern University, Fall 2026. Not an official Indiana court website or service."
 - The only external request is the Google Fonts stylesheet (Atkinson Hyperlegible, a font designed for legibility). No user text is ever sent.
 
@@ -439,7 +456,7 @@ Requires Node.js 20.19+ or 22.12+.
 
 **Does either tool use AI or a language model?** No. Both use transparent, deterministic rules and pattern matching in the browser. The proposal describes an agentic pipeline where a language model would extract incidents and rules would still decide; the prototype keeps that design but uses pattern matching for extraction, so a model could be swapped in later without changing the rules.
 
-**Is any data stored or sent anywhere?** No. Everything runs in the browser. There is no backend, no cookies, no local storage, no analytics. Closing the tab erases everything.
+**Is any data stored or sent anywhere?** Nothing is sent anywhere: there is no backend and no analytics. Nothing is stored either, unless the person turns on "Save my progress on this device"; then their answers and draft stay in that browser until they turn saving off, delete it, or choose Exit. Photos are never saved.
 
 **Does Petition check file the petition?** No. It only reviews a draft. Filing happens through the official Indiana Protection Order E-filing Service.
 

@@ -3,100 +3,165 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Petition triage: court review queue</title>
+<title>Petition Triage: court review queue</title>
 <link rel="icon" href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@500;600&family=Lato:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
 </head>
 <body>
-<header class="bar">
-  <div class="bar-in">
-    <span class="bar-name">Petition triage <span class="tag">Court staff prototype</span></span>
-    <nav class="switch" aria-label="Switch between tools">
-      <a href="../">Petitioner</a>
-      <a href="./" aria-current="page">Court</a>
+<a class="skip" href="#main">Skip to main content</a>
+
+<div class="util">
+  <div class="util-in">
+    <nav class="aud" aria-label="Who is this for">
+      <a href="../">For petitioners</a>
+      <a href="./" aria-current="page">For court staff</a>
     </nav>
+    <p class="util-note">Student prototype. Not an official court website.</p>
+  </div>
+</div>
+
+<header class="site-head">
+  <div class="head-in">
+    <a class="brand" href="./">
+      <span class="brand-name">Petition Triage</span>
+      <span class="brand-sub">Review queue for court staff</span>
+    </a>
+    <button class="btn ghost head-btn" type="button" data-open="howDialog">How triage works</button>
   </div>
 </header>
 
-<main>
-  <section class="intro">
-    <h1>Protection order petitions waiting for review</h1>
-    <p class="lead">Each petition gets a short summary built from the petitioner’s own words, a priority level from published domestic violence risk factors, and a complexity level for how long it will take to review. The order is a suggestion. Every petition still gets read in full, and the tool never suggests granting or denying.</p>
-    <div class="promise three">
-      <div><strong>Suggests, never decides</strong>Reorder petitions or mark them reviewed as you go. Every label shows the exact phrases that set it.</div>
-      <div><strong>Rules you can check</strong>Priority follows the Lethality Screen and the Danger Assessment. Every reason cites its source.</div>
-      <div><strong>Fictional petitions</strong>All samples are invented. Everything runs in this browser and nothing is sent anywhere.</div>
+<main id="main">
+
+  <!-- ============ Entry screen ============ -->
+  <section class="view gate" id="view-gate" aria-labelledby="gateH">
+    <h1 id="gateH" tabindex="-1">For court staff</h1>
+    <p class="lead">This view is for clerks and judges who review filed protection order petitions. It summarizes each petition and suggests a reading order. It never decides anything.</p>
+    <ul class="gate-points">
+      <li>In a real deployment, this view would sit behind the court’s own staff sign-in. The prototype has no sign-in.</li>
+      <li>Every petition in the queue is fictional.</li>
+    </ul>
+    <div class="cta">
+      <a class="btn" href="#queue">Continue to the review queue</a>
+      <a class="btn ghost" href="../">I’m filing a petition</a>
     </div>
   </section>
 
-  <div class="stats" id="stats" aria-live="polite"></div>
+  <!-- ============ Queue ============ -->
+  <section class="view" id="view-queue" aria-labelledby="queueH" hidden>
+    <div class="q-head">
+      <h1 id="queueH" tabindex="-1">Petitions waiting for review</h1>
+      <p class="q-lead">Sorted by priority from published risk factors. Every label shows the phrase that set it. The order is a suggestion; every petition still gets read in full.</p>
+    </div>
 
-  <div class="toolbar">
-    <label for="sort"><strong>Order</strong></label>
-    <select id="sort">
-      <option value="suggested">Suggested: priority, then simplest first</option>
-      <option value="oldest">Oldest filing first</option>
-      <option value="complex">Most complex first</option>
-      <option value="custom" disabled>Your order</option>
-    </select>
-    <button class="btn ghost" id="addToggle" type="button" aria-expanded="false" aria-controls="addPanel">Add a petition</button>
-  </div>
+    <div class="stats" id="stats" aria-live="polite"></div>
 
-  <section class="step" id="addPanel" hidden aria-labelledby="addH">
-    <h2 id="addH">Add a petition to the queue</h2>
-    <p class="hint">For testing. Paste any fictional petition narrative. It is scored the same way as the samples.</p>
-    <fieldset>
-      <legend>Filing basis</legend>
-      <div class="checks">
-        <label><input type="checkbox" name="abasis" value="dv"> Domestic or family violence</label>
-        <label><input type="checkbox" name="abasis" value="stalking"> Stalking</label>
-        <label><input type="checkbox" name="abasis" value="harassment"> Harassment</label>
-        <label><input type="checkbox" name="abasis" value="sex"> Sex offense</label>
+    <div class="toolbar">
+      <div class="filters" role="group" aria-label="Show priority" id="filters"></div>
+      <div class="sortbox">
+        <label for="sort">Order</label>
+        <select id="sort">
+          <option value="suggested">Suggested</option>
+          <option value="oldest">Oldest filing first</option>
+          <option value="complex">Most complex first</option>
+          <option value="custom" disabled>Your order</option>
+        </select>
       </div>
-    </fieldset>
-    <div class="formrow">
-      <label for="arel"><strong>Relationship</strong></label>
-      <select id="arel">
-        <option value="">Not given</option>
-        <option value="spouse">Current or former spouse</option>
-        <option value="dating">Dating, now or before</option>
-        <option value="sexual">Sexual relationship</option>
-        <option value="blood">Related by blood or adoption</option>
-        <option value="marriage">Related by marriage</option>
-        <option value="legal">Legal guardian or custodian</option>
-        <option value="child">Child in common</option>
-        <option value="none">Not a family or household member</option>
-      </select>
+      <button class="btn ghost" id="addToggle" type="button" aria-expanded="false" aria-controls="addPanel">Add a petition</button>
     </div>
-    <div class="checks">
-      <label><input type="checkbox" id="aexparte" checked> Ex parte order requested</label>
-      <label><input type="checkbox" id="adob"> Respondent date of birth or SSN given</label>
-    </div>
-    <label for="atext" class="sr">Petition narrative</label>
-    <textarea id="atext" placeholder="Paste the petition narrative here"></textarea>
-    <div class="row">
-      <button class="btn" id="addBtn" type="button">Add to queue</button>
-      <button class="btn ghost" id="addCancel" type="button">Cancel</button>
-    </div>
+
+    <section class="panel add-panel" id="addPanel" hidden aria-labelledby="addH">
+      <h2 id="addH">Add a petition to the queue</h2>
+      <p class="hint">For testing. Paste any fictional petition narrative. It is scored the same way as the samples.</p>
+      <fieldset>
+        <legend><b>Filing basis</b></legend>
+        <div class="checks">
+          <label><input type="checkbox" name="abasis" value="dv"> Domestic or family violence</label>
+          <label><input type="checkbox" name="abasis" value="stalking"> Stalking</label>
+          <label><input type="checkbox" name="abasis" value="harassment"> Harassment</label>
+          <label><input type="checkbox" name="abasis" value="sex"> Sex offense</label>
+        </div>
+      </fieldset>
+      <div class="formrow">
+        <label for="arel"><b>Relationship</b></label>
+        <select id="arel">
+          <option value="">Not given</option>
+          <option value="spouse">Current or former spouse</option>
+          <option value="dating">Dating, now or before</option>
+          <option value="sexual">Sexual relationship</option>
+          <option value="blood">Related by blood or adoption</option>
+          <option value="marriage">Related by marriage</option>
+          <option value="legal">Legal guardian or custodian</option>
+          <option value="child">Child in common</option>
+          <option value="none">Not a family or household member</option>
+        </select>
+      </div>
+      <div class="checks">
+        <label><input type="checkbox" id="aexparte" checked> Ex parte order requested</label>
+        <label><input type="checkbox" id="adob"> Respondent date of birth or SSN given</label>
+      </div>
+      <label for="atext" class="sr">Petition narrative</label>
+      <textarea id="atext" placeholder="Paste the petition narrative here"></textarea>
+      <div class="row">
+        <button class="btn" id="addBtn" type="button">Add to queue</button>
+        <button class="btn ghost" id="addCancel" type="button">Cancel</button>
+      </div>
+    </section>
+
+    <h2 class="list-h" id="waitH">Waiting</h2>
+    <ol class="queue" id="queue" aria-labelledby="waitH"></ol>
+
+    <h2 class="list-h" id="doneH" hidden>Reviewed</h2>
+    <ol class="queue done" id="done" aria-labelledby="doneH"></ol>
   </section>
-
-  <h2 class="list-h">Waiting</h2>
-  <ol class="queue" id="queue"></ol>
-
-  <h2 class="list-h" id="doneH" hidden>Reviewed</h2>
-  <ol class="queue done" id="done"></ol>
-
-  <details class="review" id="reviewPanel">
-    <summary>How triage works (for reviewers)</summary>
-    <div id="reviewBody"></div>
-  </details>
 </main>
 
-<footer class="foot">
-  <p>Student prototype by Team 10, AI for Impact, Northeastern University, Fall 2026. Not an official Indiana court website or service. All petitions are fictional.</p>
+<footer class="site-foot">
+  <div class="foot-in">
+    <div class="foot-brand">
+      <p class="foot-name">Petition Triage</p>
+      <p>Summaries and a suggested reading order for filed protection order petitions.</p>
+    </div>
+    <nav class="foot-links" aria-label="Resources">
+      <div>
+        <h2>Research behind priority</h2>
+        <ul>
+          <li><a href="https://www.tdcaa.com/wp-content/uploads/DV-Lethality-Screen-for-First-Responders.pdf" target="_blank" rel="noopener">Lethality Screen for First Responders<span class="sr"> (opens in a new tab)</span></a></li>
+          <li><a href="https://www.dangerassessment.org/uploads/pdf/DAEnglish2010.pdf" target="_blank" rel="noopener">Danger Assessment<span class="sr"> (opens in a new tab)</span></a></li>
+          <li><a href="https://pubmed.ncbi.nlm.nih.gov/17961956/" target="_blank" rel="noopener">Glass et al. 2008, strangulation<span class="sr"> (opens in a new tab)</span></a></li>
+        </ul>
+      </div>
+      <div>
+        <h2>Rules and guidance</h2>
+        <ul>
+          <li><a href="https://codes.findlaw.com/in/title-34-civil-law-and-procedure/in-code-sect-34-26-5-9/" target="_blank" rel="noopener">Ind. Code 34-26-5-9, ex parte orders<span class="sr"> (opens in a new tab)</span></a></li>
+          <li><a href="https://www.in.gov/courts/iocs/files/center-bb-po-form-po-0102.pdf" target="_blank" rel="noopener">Petition instructions (OJA-PO-0102)<span class="sr"> (opens in a new tab)</span></a></li>
+          <li><a href="https://www.ali.org/sites/default/files/2025-11/NCSC-TRI-Consortium-Principles-and-Practices-for-AI-in-State-Courts.pdf" target="_blank" rel="noopener">Principles for AI in state courts<span class="sr"> (opens in a new tab)</span></a></li>
+        </ul>
+      </div>
+      <div>
+        <h2>About this tool</h2>
+        <ul>
+          <li><button class="foot-btn" type="button" data-open="howDialog">How triage works</button></li>
+          <li><a href="../">For petitioners</a></li>
+          <li><a href="https://github.com/hernandez-mich-dev/ai_for_impact_product" target="_blank" rel="noopener">Source code<span class="sr"> (opens in a new tab)</span></a></li>
+        </ul>
+      </div>
+    </nav>
+    <p class="foot-note">Petition Triage is a student prototype by Team 10, AI for Impact, Northeastern University, Fall 2026. It is not run by any court and never decides a petition. All petitions are fictional.</p>
+  </div>
 </footer>
+
+<dialog class="modal" id="howDialog" aria-labelledby="howH">
+  <div class="modal-head">
+    <h2 id="howH">How triage works</h2>
+    <button class="icon-btn" type="button" data-close aria-label="Close">
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+  <div class="modal-body" id="reviewBody"></div>
+</dialog>
 
 <div class="toast" id="toast" role="status"></div>
 <script type="module" src="/src/court/court.js"></script>

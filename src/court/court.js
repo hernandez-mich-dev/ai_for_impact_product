@@ -2,6 +2,7 @@ import "../styles.css";
 import "./court.css";
 import { esc, toast } from "../util.js";
 import { highlight } from "../report.js";
+import { initDialogs } from "../dialog.js";
 import { SAMPLES } from "./samples.js";
 import {
   triage, suggestedCompare, INDICATORS, TRIAGE_SOURCES,
@@ -13,6 +14,7 @@ import {
    ================================================================ */
 const items = SAMPLES.map(p => ({ p, t: triage(p) }));
 let sortMode = "suggested";
+let filter = 0;           // 0 = all priorities, else 3 / 2 / 1
 let custom = [];          // ids, used when the reviewer reorders by hand
 const reviewed = [];      // ids, in the order they were marked
 let nextId = 1195;
@@ -46,14 +48,22 @@ function srcLinks(codes){
   }).join(", ");
 }
 const reasonList = rs => `<ul>${rs.map(r => `<li>${esc(r.text)} <span class="src">(${srcLinks(r.src)})</span></li>`).join("")}</ul>`;
+const CLOCK = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
 
 function cardHtml({ p, t }, rank, isDone){
   const bases = (p.bases || []).map(b => BASIS_LABEL[b]).join(", ") || "No basis selected";
+  // At most two danger indicators as tags, triggers first; the rest are counted.
+  const ind = [...t.indicators].sort((a, b) => (a.tier === "trigger" ? 0 : 1) - (b.tier === "trigger" ? 0 : 1));
   const chips = [
-    p.exParte ? `<span class="chip">Ex parte requested</span>` : `<span class="chip">Hearing requested</span>`,
-    ...t.indicators.map(f => `<span class="chip ${f.tier === "trigger" ? "danger" : "factor"}">${esc(f.label)}</span>`)
+    `<span class="chip">${p.exParte ? "Ex parte requested" : "Hearing requested"}</span>`,
+    ...ind.slice(0, 2).map(f => `<span class="chip ${f.tier === "trigger" ? "danger" : "factor"}">${esc(f.label)}</span>`),
+    ind.length > 2 ? `<span class="chip more">+${ind.length - 2} more</span>` : ""
   ].join("");
-  const lines = t.lines.map(l => `<li class="${l.latest ? "latest" : ""}"><div class="meta"><b>Incident ${l.n}${l.latest ? " (most recent)" : ""}</b> · ${esc(l.when)} · ${esc(l.where)}</div>“${esc(l.what)}”</li>`).join("");
+  const latest = t.lines.find(l => l.latest) || t.lines[t.lines.length - 1];
+  const latestHtml = latest
+    ? `<div class="latest"><p class="meta"><b>Most recent incident</b> · ${esc(latest.when)} · ${esc(latest.where)}</p><p class="quote">“${esc(latest.what)}”</p></div>`
+    : `<div class="latest"><p class="meta">No incident found in the text.</p></div>`;
+  const lines = t.lines.map(l => `<li><p class="meta"><b>Incident ${l.n}</b> · ${esc(l.when)} · ${esc(l.where)}</p><p class="quote">“${esc(l.what)}”</p></li>`).join("");
   const why = `<div class="why">
       <h4>Priority: ${PRIORITY[t.priority]}</h4>${reasonList(t.pReasons)}
       <h4>Complexity: ${COMPLEXITY[t.complexity]}</h4><ul>${t.cReasons.map(r => `<li>${esc(r)}</li>`).join("")}</ul>
@@ -68,32 +78,37 @@ function cardHtml({ p, t }, rank, isDone){
   return `<li class="card p${t.priority}" id="card-${p.id}">
     <div class="card-top">
       ${isDone ? "" : `<span class="rank" aria-label="Position ${rank}">${rank}</span>`}
-      <div class="ident"><h3>${esc(p.id)}</h3><span>Filed ${fmtFiled(t.filedAt)} · waiting <span class="wait" data-t="${t.filedAt.getTime()}">${fmtWait(t.filedAt)}</span></span></div>
-      <div class="badges"><span class="badge pr${t.priority}">${PRIORITY[t.priority]}</span><span class="badge cx">${COMPLEXITY[t.complexity]} complexity</span><span class="badge cx">About ${t.readMin} min read</span></div>
+      <div class="ident"><h3>${esc(p.id)}</h3><span class="filed">${CLOCK}Filed ${fmtFiled(t.filedAt)} · waiting <span class="wait" data-t="${t.filedAt.getTime()}">${fmtWait(t.filedAt)}</span></span></div>
+      <div class="badges"><span class="badge pr${t.priority}">${PRIORITY[t.priority]}</span><span class="badge cx">${COMPLEXITY[t.complexity]} complexity · ${t.readMin} min read</span></div>
     </div>
     <p class="headline">${esc(bases)} · ${esc(t.headline)}</p>
     <div class="chips">${chips}</div>
-    <ul class="lines">${lines}</ul>
-    <details><summary>Why ${PRIORITY[t.priority]}, ${COMPLEXITY[t.complexity].toLowerCase()} complexity</summary>${why}</details>
-    <details><summary>Full petition text</summary><blockquote>${highlight(p.text, t.highlights)}</blockquote></details>
+    ${latestHtml}
+    <div class="card-more">
+      <details><summary>Why ${PRIORITY[t.priority].toLowerCase()} priority</summary>${why}</details>
+      <details><summary>All incidents and full text</summary><ul class="lines">${lines}</ul><blockquote>${highlight(p.text, t.highlights)}</blockquote></details>
+    </div>
     <div class="actions">${actions}</div>
   </li>`;
 }
 
 function render(){
-  const list = waiting();
+  const all = waiting();
+  const list = filter ? all.filter(i => i.t.priority === filter) : all;
   document.getElementById("queue").innerHTML = list.length
     ? list.map((it, i) => cardHtml(it, i + 1, false)).join("")
-    : `<li class="card"><p>No petitions waiting.</p></li>`;
+    : `<li class="card empty-card"><p>${all.length ? `No ${PRIORITY[filter].toLowerCase()} petitions waiting.` : "No petitions waiting."}</p></li>`;
   const done = reviewed.map(byId);
   document.getElementById("done").innerHTML = done.map(it => cardHtml(it, 0, true)).join("");
   document.getElementById("doneH").hidden = !done.length;
-  const count = n => list.filter(i => i.t.priority === n).length;
-  const mins = list.reduce((s, i) => s + i.t.readMin, 0);
+  const count = n => all.filter(i => i.t.priority === n).length;
+  const mins = all.reduce((s, i) => s + i.t.readMin, 0);
   document.getElementById("stats").innerHTML = [
-    ["", list.length, "waiting"], ["s3", count(3), "urgent"], ["s2", count(2), "elevated"],
-    ["", count(1), "standard"], ["", `${mins} min`, "total reading"]
+    ["", all.length, "waiting"], ["s3", count(3), "urgent"], ["s2", count(2), "elevated"],
+    ["s1", count(1), "standard"], ["", mins, `minutes to read all ${all.length}`]
   ].map(([c, v, l]) => `<div class="stat ${c}"><b>${v}</b><span>${l}</span></div>`).join("");
+  document.getElementById("filters").innerHTML = [[0, "All", all.length], [3, "Urgent", count(3)], [2, "Elevated", count(2)], [1, "Standard", count(1)]]
+    .map(([v, l, n]) => `<button type="button" class="filter f${v}" data-filter="${v}" aria-pressed="${filter === v}">${l} <span>${n}</span></button>`).join("");
   const sel = document.getElementById("sort");
   sel.querySelector('[value="custom"]').disabled = sortMode !== "custom";
   sel.value = sortMode;
@@ -103,6 +118,8 @@ function render(){
    Reviewer actions
    ================================================================ */
 document.addEventListener("click", e => {
+  const f = e.target.closest("[data-filter]");
+  if (f){ filter = +f.dataset.filter; render(); document.querySelector(`[data-filter="${filter}"]`).focus(); return; }
   const b = e.target.closest("[data-act]"); if (!b) return;
   const id = b.dataset.id;
   if (b.dataset.act === "done"){ reviewed.push(id); toast(`${id} marked reviewed`); }
@@ -179,6 +196,22 @@ document.getElementById("addBtn").addEventListener("click", () => {
     <h3>Sources</h3>
     <ul>${Object.entries(TRIAGE_SOURCES).map(([k, s]) => `<li>${k}. ${s.url ? `<a href="${s.url}" target="_blank" rel="noopener">${esc(s.title)}</a>` : esc(s.title)}</li>`).join("")}</ul>`;
 })();
+
+/* ================================================================
+   Entry screen: #queue opens the queue; anything else shows the
+   court-staff entry screen first.
+   ================================================================ */
+let firstView = true;
+function showView(){
+  const queue = location.hash === "#queue";
+  document.getElementById("view-gate").hidden = queue;
+  document.getElementById("view-queue").hidden = !queue;
+  if (!firstView) document.getElementById(queue ? "queueH" : "gateH").focus({ preventScroll: true });
+  firstView = false;
+}
+addEventListener("hashchange", () => { if (location.hash === "#queue" || !location.hash) showView(); });
+initDialogs();
+showView();
 
 render();
 // Keep "waiting" times current without re-rendering open cards
